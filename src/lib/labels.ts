@@ -1,0 +1,155 @@
+import type {
+  CircleCycle,
+  CircleType,
+  GeeStatus,
+  InteractionType,
+  VerificationMethod,
+} from '../types/mygee';
+
+export const CIRCLE_TYPE_LABELS: Record<CircleType, string> = {
+  friends: 'Friends',
+  family: 'Family',
+  church: 'Church',
+  alumni: 'Alumni',
+  work: 'Work',
+  other: 'Other',
+};
+
+export const CIRCLE_CYCLE_LABELS: Record<CircleCycle, string> = {
+  weekly: 'Weekly',
+  biweekly: 'Every 2 weeks',
+  monthly: 'Monthly',
+};
+
+export const INTERACTION_TYPE_LABELS: Record<InteractionType, string> = {
+  call: 'Call',
+  chat: 'Chat',
+  voice_video: 'Voice or video message',
+  in_person: 'In person',
+};
+
+export const INTERACTION_SHORT_LABELS: Record<InteractionType, string> = {
+  call: 'Call',
+  chat: 'Chat',
+  voice_video: 'Voice/Video',
+  in_person: 'In person',
+};
+
+export const VERIFICATION_LABELS: Record<VerificationMethod, string> = {
+  self: 'Self-report',
+  recipient: 'Recipient confirmation',
+  code: 'Gee Code',
+};
+
+export const VERIFICATION_DESCRIPTIONS: Record<VerificationMethod, string> = {
+  self: 'Self-report: tap to say you connected',
+  recipient: 'Recipient confirmation: the other person confirms',
+  code: 'Gee Code: the other person gives you a short code',
+};
+
+export function getLagosGreeting(firstName: string): string {
+  try {
+    const hourStr = new Intl.DateTimeFormat('en-NG', {
+      timeZone: 'Africa/Lagos',
+      hour: 'numeric',
+      hour12: false,
+    }).format(new Date());
+    const hour = Number.parseInt(hourStr, 10);
+    const period =
+      hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    return `${period}, ${firstName}`;
+  } catch {
+    return `Hello, ${firstName}`;
+  }
+}
+
+export function formatCycleEndsLabel(endIso: string): string {
+  try {
+    const date = new Date(endIso);
+    const formatted = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Lagos',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+    }).format(date);
+    return `This cycle ends ${formatted}`;
+  } catch {
+    return '';
+  }
+}
+
+export function getFriendlyGeeStatus(status: GeeStatus): {
+  label: string;
+  tone: 'teal' | 'amber' | 'neutral';
+} {
+  switch (status) {
+    case 'assigned':
+      return {label: 'Not started', tone: 'neutral'};
+    case 'in_progress':
+      return {label: 'In progress', tone: 'amber'};
+    case 'pending_confirmation':
+      return {label: 'Waiting for confirmation', tone: 'amber'};
+    case 'confirmed':
+      return {label: 'Connected', tone: 'teal'};
+    case 'missed':
+      return {label: 'This one slipped by, no worries', tone: 'neutral'};
+  }
+}
+
+export function formatGeeStatusText(status: GeeStatus, _direction: 'outgoing' | 'incoming'): string {
+  return getFriendlyGeeStatus(status).label;
+}
+
+export function formatCycleRange(startIso: string, endIso: string): string {
+  if (!startIso || !endIso) return '';
+  try {
+    const start = new Date(startIso);
+    const end = new Date(endIso);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      return '';
+    }
+    const fmt = new Intl.DateTimeFormat('en-NG', {month: 'short', day: 'numeric'});
+    return `${fmt.format(start)} – ${fmt.format(end)}`;
+  } catch {
+    return '';
+  }
+}
+
+export function formatDateTimeShort(iso: string): string {
+  try {
+    const date = new Date(iso);
+    return new Intl.DateTimeFormat('en-NG', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(date);
+  } catch {
+    return '';
+  }
+}
+
+export function formatRelativeTime(iso: string): string {
+  try {
+    const now = Date.now();
+    const then = new Date(iso).getTime();
+    const diffSec = Math.max(0, Math.floor((now - then) / 1000));
+    if (diffSec < 60) return 'Just now';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) {
+      return `${diffMin} ${diffMin === 1 ? 'minute' : 'minutes'} ago`;
+    }
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) {
+      return `${diffHr} ${diffHr === 1 ? 'hour' : 'hours'} ago`;
+    }
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay === 1) return 'Yesterday';
+    if (diffDay < 7) return `${diffDay} days ago`;
+    return new Intl.DateTimeFormat('en-NG', {month: 'short', day: 'numeric'}).format(
+      new Date(iso),
+    );
+  } catch {
+    return '';
+  }
+}
