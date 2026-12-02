@@ -179,12 +179,12 @@ export function CreateCircleSheet({
         subtitle={`${createdCircle.name} is ready for members.`}
       >
         <div className="space-y-5 text-center">
-          <div className="rounded-3xl border border-teal-200 bg-teal-50/60 px-5 py-6">
-            <p className="text-xs font-semibold text-teal-900">Circle invite code</p>
-            <p className="mt-2 font-mono text-3xl font-bold tracking-[0.26em] text-stone-900 tabular-nums">
+          <div className="rounded-3xl border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] px-5 py-6">
+            <p className="text-xs font-semibold text-[var(--mg-accent)]">Circle invite code</p>
+            <p className="mt-2 font-mono text-3xl font-bold tracking-[0.26em] text-[var(--mg-ink)] tabular-nums">
               {createdCircle.inviteCode || 'READY'}
             </p>
-            <p className="mt-2 break-all text-xs text-stone-600">{inviteUrl}</p>
+            <p className="mt-2 break-all text-xs text-[var(--mg-muted)]">{inviteUrl}</p>
 
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               <Button variant="secondary" onClick={handleCopyCodeOrLink}>
@@ -195,7 +195,7 @@ export function CreateCircleSheet({
                 href={whatsappShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-teal-800 whitespace-nowrap"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--mg-teal)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--mg-teal-hover)] whitespace-nowrap"
               >
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 Share on WhatsApp
@@ -203,9 +203,9 @@ export function CreateCircleSheet({
             </div>
           </div>
 
-          <div className="space-y-2 rounded-3xl border border-stone-200/80 bg-stone-50/70 p-4">
+          <div className="space-y-2 rounded-3xl border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-4">
             {cycleStartedMessage ? (
-              <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-teal-800">
+              <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-[var(--mg-accent)]">
                 <Check className="h-4 w-4" aria-hidden="true" />
                 {cycleStartedMessage}
               </div>
@@ -220,7 +220,7 @@ export function CreateCircleSheet({
                   <Play className="h-4 w-4" aria-hidden="true" />
                   Start the first cycle now
                 </Button>
-                <p className="text-xs text-stone-600">Otherwise it starts tomorrow morning.</p>
+                <p className="text-xs text-[var(--mg-muted)]">Otherwise it starts tomorrow morning.</p>
               </>
             )}
           </div>
@@ -242,7 +242,7 @@ export function CreateCircleSheet({
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label htmlFor="circle-name" className="block text-sm font-semibold text-stone-800">
+          <label htmlFor="circle-name" className="block text-sm font-semibold text-[var(--mg-ink)]">
             Circle name
           </label>
           <input
@@ -253,12 +253,12 @@ export function CreateCircleSheet({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Lagos Day Ones"
-            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-stone-300 bg-white px-4 text-sm text-stone-900 placeholder:text-stone-400 focus:border-teal-700 focus:outline-none"
+            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-sm text-[var(--mg-ink)] placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
           />
         </div>
 
         <div>
-          <span className="block text-sm font-semibold text-stone-800">Type</span>
+          <span className="block text-sm font-semibold text-[var(--mg-ink)]">Type</span>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {CIRCLE_TYPES.map((t) => {
               const active = type === t;
@@ -269,8 +269,8 @@ export function CreateCircleSheet({
                   onClick={() => setType(t)}
                   className={`min-h-[44px] rounded-2xl px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-teal-700 text-white'
-                      : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      ? 'bg-[var(--mg-teal)] text-white'
+                      : 'border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
                   }`}
                 >
                   {CIRCLE_TYPE_LABELS[t]}
@@ -281,7 +281,7 @@ export function CreateCircleSheet({
         </div>
 
         <div>
-          <span className="block text-sm font-semibold text-stone-800">Cycle</span>
+          <span className="block text-sm font-semibold text-[var(--mg-ink)]">Cycle</span>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {CIRCLE_CYCLES.map((c) => {
               const active = cycle === c;
@@ -292,8 +292,8 @@ export function CreateCircleSheet({
                   onClick={() => setCycle(c)}
                   className={`min-h-[44px] rounded-2xl px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-teal-700 text-white'
-                      : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      ? 'bg-[var(--mg-teal)] text-white'
+                      : 'border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
                   }`}
                 >
                   {CIRCLE_CYCLE_LABELS[c]}
@@ -304,7 +304,7 @@ export function CreateCircleSheet({
         </div>
 
         <div>
-          <span className="block text-sm font-semibold text-stone-800">Gees per cycle</span>
+          <span className="block text-sm font-semibold text-[var(--mg-ink)]">Gees per cycle</span>
           <div className="mt-2 grid grid-cols-4 gap-2">
             {[1, 2, 3, 4].map((count) => {
               const active = geesPerCycle === count;
@@ -315,8 +315,8 @@ export function CreateCircleSheet({
                   onClick={() => setGeesPerCycle(count)}
                   className={`min-h-[48px] rounded-2xl text-sm font-bold tabular-nums transition-colors ${
                     active
-                      ? 'bg-teal-700 text-white'
-                      : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      ? 'bg-[var(--mg-teal)] text-white'
+                      : 'border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
                   }`}
                 >
                   {count}
@@ -324,7 +324,7 @@ export function CreateCircleSheet({
               );
             })}
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--mg-muted)]">
             Each person reaches out to this many different people each cycle. For example, in a
             Circle of 4 people, 2 Gees each makes 8 connections. With a small group, start with 1 or
             2.
@@ -332,7 +332,7 @@ export function CreateCircleSheet({
         </div>
 
         <div>
-          <span className="block text-sm font-semibold text-stone-800">
+          <span className="block text-sm font-semibold text-[var(--mg-ink)]">
             Accepted ways to connect
           </span>
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -345,8 +345,8 @@ export function CreateCircleSheet({
                   onClick={() => toggleAcceptedType(item)}
                   className={`min-h-[48px] rounded-2xl px-3 text-xs font-semibold transition-colors ${
                     active
-                      ? 'border border-teal-700 bg-teal-50 text-teal-900'
-                      : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+                      ? 'border border-[var(--mg-accent)] bg-[var(--mg-surface-tint)] text-[var(--mg-ink)]'
+                      : 'border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)]'
                   }`}
                 >
                   {INTERACTION_TYPE_LABELS[item]}
@@ -357,7 +357,7 @@ export function CreateCircleSheet({
         </div>
 
         <div>
-          <span className="block text-sm font-semibold text-stone-800">Verification method</span>
+          <span className="block text-sm font-semibold text-[var(--mg-ink)]">Verification method</span>
           <div className="mt-2 space-y-2">
             {VERIFICATION_METHODS.map((method) => {
               const active = verificationMethod === method;
@@ -368,11 +368,11 @@ export function CreateCircleSheet({
                   onClick={() => setVerificationMethod(method)}
                   className={`w-full rounded-2xl border p-3.5 text-left transition-colors ${
                     active
-                      ? 'border-teal-700 bg-teal-50/70'
-                      : 'border-stone-200 bg-white hover:bg-stone-50'
+                      ? 'border-[var(--mg-accent)] bg-[var(--mg-surface-tint)]'
+                      : 'border-[var(--mg-border)] bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-elevated)]'
                   }`}
                 >
-                  <p className="text-xs font-semibold text-stone-900">
+                  <p className="text-xs font-semibold text-[var(--mg-ink)]">
                     {VERIFICATION_DESCRIPTIONS[method]}
                   </p>
                 </button>
@@ -440,7 +440,7 @@ export function JoinCircleSheet({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="invite-code-input" className="block text-sm font-semibold text-stone-800">
+          <label htmlFor="invite-code-input" className="block text-sm font-semibold text-[var(--mg-ink)]">
             Invite code
           </label>
           <input
@@ -450,7 +450,7 @@ export function JoinCircleSheet({
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\s+/g, '').toUpperCase())}
             placeholder="e.g. ABCD2345"
-            className="mt-1.5 min-h-[52px] w-full rounded-2xl border border-stone-300 bg-white px-4 text-center font-mono text-lg font-bold tracking-[0.2em] text-stone-900 placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-stone-400 focus:border-teal-700 focus:outline-none"
+            className="mt-1.5 min-h-[52px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-center font-mono text-lg font-bold tracking-[0.2em] text-[var(--mg-ink)] placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
           />
         </div>
 

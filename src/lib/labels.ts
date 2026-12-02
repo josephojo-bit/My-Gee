@@ -115,6 +115,56 @@ export function formatCycleRange(startIso: string, endIso: string): string {
   }
 }
 
+export function isCycleEndTodayOrLater(cycleEnd: string | null | undefined): boolean {
+  if (!cycleEnd) return false;
+  try {
+    const todayLagos = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Lagos',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+
+    let cycleEndYmd: string;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(cycleEnd)) {
+      cycleEndYmd = cycleEnd;
+    } else {
+      const parsed = new Date(cycleEnd);
+      if (Number.isNaN(parsed.getTime())) return false;
+      cycleEndYmd = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Lagos',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(parsed);
+    }
+
+    return cycleEndYmd >= todayLagos;
+  } catch {
+    return false;
+  }
+}
+
+export function formatShortCycleEndDate(cycleEnd: string | null | undefined): string {
+  if (!cycleEnd) return '';
+  try {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(cycleEnd)
+      ? new Date(`${cycleEnd}T12:00:00Z`)
+      : new Date(cycleEnd);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Lagos',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    })
+      .format(date)
+      .replace(',', '');
+  } catch {
+    return '';
+  }
+}
+
 export function formatDateTimeShort(iso: string): string {
   try {
     const date = new Date(iso);

@@ -1,7 +1,18 @@
 import {useEffect, useState} from 'react';
-import {AlertCircle, Bell, Check, LogOut, Pencil, ShieldCheck} from 'lucide-react';
+import {
+  AlertCircle,
+  Bell,
+  Check,
+  LogOut,
+  Moon,
+  Pencil,
+  ShieldCheck,
+  Smartphone,
+  Sun,
+} from 'lucide-react';
 import {useAuth} from '../components/AuthContext';
 import {InstallAppCard} from '../components/InstallPromptBanner';
+import {useTheme, type ThemePreference} from '../components/ThemeContext';
 import {useToast} from '../components/Toast';
 import {Avatar, BrandMark, Button, Card} from '../components/UiPrimitives';
 import {normalizeNigerianInput, toLocalNigerianFormat} from '../lib/phone';
@@ -9,6 +20,16 @@ import {callRpc} from '../lib/rpc';
 
 const CONSENT_LABEL =
   "I agree that my name and number can be shared with the people I'm matched with.";
+
+const THEME_OPTIONS: Array<{
+  value: ThemePreference;
+  label: string;
+  Icon: typeof Smartphone;
+}> = [
+  {value: 'system', label: 'Match my phone', Icon: Smartphone},
+  {value: 'light', label: 'Light', Icon: Sun},
+  {value: 'dark', label: 'Dark', Icon: Moon},
+];
 
 export function ProfileScreen({
   onboardingMode = false,
@@ -20,6 +41,7 @@ export function ProfileScreen({
   onCompleted?: () => void;
 }) {
   const {user, profile, profilePrivate, refreshProfile, signOut} = useAuth();
+  const {preference, setPreference} = useTheme();
   const {showError, showSuccess} = useToast();
 
   const initialName =
@@ -131,10 +153,10 @@ export function ProfileScreen({
       <form onSubmit={handleSave} className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-stone-900">
+            <h2 className="text-base font-bold text-[var(--mg-ink)]">
               {onboardingMode ? 'Set up your profile' : 'Edit profile'}
             </h2>
-            <p className="mt-0.5 text-sm text-stone-600">
+            <p className="mt-0.5 text-sm text-[var(--mg-muted)]">
               {onboardingMode
                 ? 'So the people in your Circle know who you are and how to reach you.'
                 : 'Update your name or Nigerian WhatsApp number.'}
@@ -153,7 +175,7 @@ export function ProfileScreen({
                     : '',
                 );
               }}
-              className="min-h-[40px] px-2 text-xs font-semibold text-stone-600 hover:text-stone-900"
+              className="min-h-[40px] px-2 text-xs font-semibold text-[var(--mg-muted)] hover:text-[var(--mg-ink)]"
             >
               Cancel
             </button>
@@ -163,15 +185,18 @@ export function ProfileScreen({
         {formError ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs font-medium text-stone-900"
+            className="flex items-start gap-2.5 rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-3.5 py-3 text-xs font-medium text-[var(--mg-ink)]"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--mg-amber-text)]"
+              aria-hidden="true"
+            />
             <span>{formError}</span>
           </div>
         ) : null}
 
         <div>
-          <label htmlFor="profile-name" className="block text-sm font-semibold text-stone-800">
+          <label htmlFor="profile-name" className="block text-sm font-semibold text-[var(--mg-ink)]">
             Name
           </label>
           <input
@@ -185,12 +210,15 @@ export function ProfileScreen({
               setFormError(null);
             }}
             placeholder="e.g. Tunde Adebayo"
-            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-stone-300 bg-white px-4 text-sm text-stone-900 placeholder:text-stone-400 focus:border-teal-700 focus:outline-none"
+            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-sm text-[var(--mg-ink)] placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
           />
         </div>
 
         <div>
-          <label htmlFor="profile-whatsapp" className="block text-sm font-semibold text-stone-800">
+          <label
+            htmlFor="profile-whatsapp"
+            className="block text-sm font-semibold text-[var(--mg-ink)]"
+          >
             WhatsApp number
           </label>
           <input
@@ -204,12 +232,12 @@ export function ProfileScreen({
               setFormError(null);
             }}
             placeholder="08012345678"
-            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-stone-300 bg-white px-4 text-sm text-stone-900 tabular-nums placeholder:text-stone-400 focus:border-teal-700 focus:outline-none"
+            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-sm text-[var(--mg-ink)] tabular-nums placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
           />
-          <p className="mt-1.5 text-xs text-stone-500">Nigerian mobile number</p>
+          <p className="mt-1.5 text-xs text-[var(--mg-muted)]">Nigerian mobile number</p>
         </div>
 
-        <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5">
+        <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-3.5">
           <input
             type="checkbox"
             required={onboardingMode}
@@ -218,9 +246,9 @@ export function ProfileScreen({
               setConsent(e.target.checked);
               setFormError(null);
             }}
-            className="mt-0.5 h-5 w-5 shrink-0 rounded accent-teal-700"
+            className="mt-0.5 h-5 w-5 shrink-0 rounded accent-[var(--mg-teal)]"
           />
-          <span className="text-xs leading-relaxed text-stone-700">{CONSENT_LABEL}</span>
+          <span className="text-xs leading-relaxed text-[var(--mg-ink)]">{CONSENT_LABEL}</span>
         </label>
 
         <Button type="submit" fullWidth loading={saving} className="min-h-[50px]">
@@ -233,15 +261,15 @@ export function ProfileScreen({
 
   if (onboardingMode) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F7F4] px-4 py-8">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--mg-bg)] px-4 py-8">
         <div className="w-full max-w-md space-y-5">
           <div className="flex flex-col items-center text-center">
             <BrandMark className="h-11 w-11" />
-            <h1 className="mt-3 text-xl font-bold tracking-tight text-stone-900">
+            <h1 className="mt-3 text-xl font-bold tracking-tight text-[var(--mg-ink)]">
               Welcome to My Gee
             </h1>
             {pendingInviteCode ? (
-              <p className="mt-1 text-xs font-medium text-amber-800">
+              <p className="mt-1 text-xs font-medium text-[var(--mg-amber-text)]">
                 Finish your profile to join circle {pendingInviteCode}
               </p>
             ) : null}
@@ -253,7 +281,7 @@ export function ProfileScreen({
             <button
               type="button"
               onClick={signOut}
-              className="min-h-[44px] px-4 text-xs font-semibold text-stone-500 hover:text-stone-800"
+              className="min-h-[44px] px-4 text-xs font-semibold text-[var(--mg-muted)] hover:text-[var(--mg-ink)]"
             >
               Use a different account
             </button>
@@ -270,14 +298,14 @@ export function ProfileScreen({
           <div className="flex min-w-0 items-center gap-4">
             <Avatar name={profile?.name} avatarUrl={profile?.avatar_url} size="lg" />
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold text-stone-900">
+              <h1 className="truncate text-lg font-bold text-[var(--mg-ink)]">
                 {profile?.name || 'Your Profile'}
               </h1>
-              <p className="mt-0.5 text-sm font-medium text-stone-700 tabular-nums">
+              <p className="mt-0.5 text-sm font-medium text-[var(--mg-muted)] tabular-nums">
                 {displayNumber}
               </p>
               {user?.email ? (
-                <p className="mt-0.5 truncate text-xs text-stone-500">{user.email}</p>
+                <p className="mt-0.5 truncate text-xs text-[var(--mg-subtle)]">{user.email}</p>
               ) : null}
             </div>
           </div>
@@ -297,15 +325,54 @@ export function ProfileScreen({
 
       {isEditing ? editForm : null}
 
+      <Card className="space-y-3">
+        <div>
+          <h2 className="text-sm font-bold text-[var(--mg-ink)]">Appearance</h2>
+          <p className="mt-0.5 text-xs text-[var(--mg-muted)]">
+            Choose how My Gee looks on this device.
+          </p>
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label="Appearance"
+          className="grid grid-cols-3 gap-2"
+        >
+          {THEME_OPTIONS.map(({value, label, Icon}) => {
+            const active = preference === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setPreference(value)}
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center text-xs font-semibold transition-colors ${
+                  active
+                    ? 'border-[var(--mg-accent)] bg-[var(--mg-surface-tint)] text-[var(--mg-ink)]'
+                    : 'border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
+                }`}
+              >
+                <Icon
+                  className={`h-4 w-4 ${active ? 'text-[var(--mg-accent)]' : 'text-[var(--mg-muted)]'}`}
+                  aria-hidden="true"
+                />
+                <span className="leading-tight">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
       <Card>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--mg-surface-amber)] text-[var(--mg-amber-text)]">
               <Bell className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-stone-900">Reminders</h2>
-              <p className="mt-0.5 text-xs text-stone-600">
+              <h2 className="text-sm font-bold text-[var(--mg-ink)]">Reminders</h2>
+              <p className="mt-0.5 text-xs text-[var(--mg-muted)]">
                 Get gentle nudges for new Gees and confirmations.
               </p>
             </div>
@@ -317,8 +384,8 @@ export function ProfileScreen({
             aria-label="Reminders"
             disabled={togglingReminders}
             onClick={handleToggleReminders}
-            className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-              notifyReminders ? 'bg-teal-700' : 'bg-stone-300'
+            className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-50 ${
+              notifyReminders ? 'bg-[var(--mg-teal)]' : 'bg-[var(--mg-border-strong)]'
             }`}
           >
             <span
@@ -333,8 +400,8 @@ export function ProfileScreen({
       <InstallAppCard />
 
       <Card>
-        <div className="flex items-center gap-3 text-xs text-stone-600">
-          <ShieldCheck className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
+        <div className="flex items-center gap-3 text-xs text-[var(--mg-muted)]">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--mg-accent)]" aria-hidden="true" />
           <span>Your number stays private and is shared only with your assigned Gees.</span>
         </div>
         <Button variant="secondary" fullWidth onClick={signOut} className="mt-4">

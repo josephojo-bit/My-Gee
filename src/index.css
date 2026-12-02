@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -10,19 +11,79 @@
 }
 
 :root {
+  color-scheme: light;
   --mg-teal: #0F766E;
+  --mg-teal-hover: #115E59;
+  --mg-accent: #0F766E;
+  --mg-accent-hover: #134E4A;
   --mg-amber: #F59E0B;
+  --mg-amber-text: #92400E;
   --mg-bg: #F8F7F4;
   --mg-surface: #FFFFFF;
+  --mg-surface-subtle: #F5F5F4;
+  --mg-surface-elevated: #FAFAF9;
+  --mg-surface-tint: rgba(240, 253, 250, 0.78);
+  --mg-surface-amber: rgba(255, 251, 235, 0.85);
+  --mg-track: rgba(231, 229, 228, 0.75);
   --mg-ink: #1C1917;
   --mg-muted: #57534E;
+  --mg-subtle: #78716C;
   --mg-border: #E7E5E4;
+  --mg-border-strong: #D6D3D1;
+  --mg-border-teal: #99F6E4;
+  --mg-border-amber: #FCD34D;
+  --mg-header-bg: rgba(248, 247, 244, 0.92);
+  --mg-nav-bg: rgba(255, 255, 255, 0.95);
+  --mg-focus: #0F766E;
+  --mg-skeleton: #E7E5E4;
+  --mg-skeleton-soft: #F5F5F4;
+  --mg-ring-track: #E7E5E4;
+  --mg-ring-fill: #0F766E;
+  --mg-illus-teal-bg: #CCFBF1;
+  --mg-illus-amber-bg: #FEF3C7;
+  --mg-illus-ink: #FAF8F5;
   --mg-tap-min: 48px;
+}
+
+html.dark {
+  color-scheme: dark;
+  --mg-teal: #0F766E;
+  --mg-teal-hover: #115E59;
+  --mg-accent: #5EEAD4;
+  --mg-accent-hover: #99F6E4;
+  --mg-amber: #FBBF24;
+  --mg-amber-text: #FCD34D;
+  --mg-bg: #0B1514;
+  --mg-surface: #132422;
+  --mg-surface-subtle: #0E1C1A;
+  --mg-surface-elevated: #1B3330;
+  --mg-surface-tint: rgba(20, 83, 77, 0.36);
+  --mg-surface-amber: rgba(146, 64, 14, 0.24);
+  --mg-track: #0E1C1A;
+  --mg-ink: #E8F1F0;
+  --mg-muted: #9DB5B2;
+  --mg-subtle: #89A5A2;
+  --mg-border: #24403D;
+  --mg-border-strong: #2F534F;
+  --mg-border-teal: #1E5C54;
+  --mg-border-amber: #8C6214;
+  --mg-header-bg: rgba(11, 21, 20, 0.92);
+  --mg-nav-bg: rgba(19, 36, 34, 0.95);
+  --mg-focus: #5EEAD4;
+  --mg-skeleton: #1D3633;
+  --mg-skeleton-soft: #162B28;
+  --mg-ring-track: #24403D;
+  --mg-ring-fill: #5EEAD4;
+  --mg-illus-teal-bg: #163B37;
+  --mg-illus-amber-bg: #322510;
+  --mg-illus-ink: #E8F1F0;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    background-color: var(--mg-bg);
+    color: var(--mg-ink);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -32,7 +93,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0F766E;
+    outline: 2px solid var(--mg-focus);
     outline-offset: 2px;
   }
 }

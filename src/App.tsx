@@ -12,6 +12,7 @@ import {AppShell} from './components/AppShell';
 import {AuthProvider, useAuth} from './components/AuthContext';
 import {ErrorBoundary} from './components/ErrorBoundary';
 import {OfflineBanner} from './components/OfflineBanner';
+import {ThemeProvider} from './components/ThemeContext';
 import {ToastProvider} from './components/Toast';
 import {BrandMark, Card, ErrorState, LoadingState} from './components/UiPrimitives';
 import {
@@ -35,17 +36,24 @@ import type {MyCircle} from './types/mygee';
 
 function SetupMissingNotice() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8F7F4] px-4 py-8">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4 py-8">
       <Card className="w-full max-w-md p-6 text-center">
         <BrandMark className="mx-auto h-12 w-12" />
-        <h1 className="mt-4 text-xl font-bold text-stone-900">Connect Supabase to start</h1>
-        <p className="mt-2 text-sm leading-relaxed text-stone-600">
-          Set <code className="rounded bg-stone-100 px-1.5 py-0.5 text-xs">VITE_SUPABASE_URL</code>{' '}
+        <h1 className="mt-4 text-xl font-bold text-[var(--mg-ink)]">Connect Supabase to start</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--mg-muted)]">
+          Set{' '}
+          <code className="rounded bg-[var(--mg-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--mg-ink)]">
+            VITE_SUPABASE_URL
+          </code>{' '}
           and{' '}
-          <code className="rounded bg-stone-100 px-1.5 py-0.5 text-xs">
+          <code className="rounded bg-[var(--mg-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--mg-ink)]">
             VITE_SUPABASE_ANON_KEY
           </code>{' '}
-          (or fill in <code className="rounded bg-stone-100 px-1.5 py-0.5 text-xs">src/supabaseConfig.ts</code>).
+          (or fill in{' '}
+          <code className="rounded bg-[var(--mg-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--mg-ink)]">
+            src/supabaseConfig.ts
+          </code>
+          ).
         </p>
       </Card>
     </div>
@@ -125,7 +133,7 @@ function MyGeeRoutes() {
   // Loading state while session is being checked
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F7F4] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4">
         <div className="w-full max-w-sm">
           <LoadingState message="Checking your session..." />
         </div>
@@ -146,7 +154,7 @@ function MyGeeRoutes() {
   // Loading state while profile completeness is checked
   if (profileLoading && !isProfileComplete) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F7F4] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4">
         <div className="w-full max-w-sm">
           <LoadingState message="Loading your profile..." />
         </div>
@@ -156,7 +164,7 @@ function MyGeeRoutes() {
 
   if (profileError && !isProfileComplete) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F7F4] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4">
         <div className="w-full max-w-sm">
           <ErrorState message={profileError} onRetry={refreshProfile} />
         </div>
@@ -284,15 +292,17 @@ function MyGeeRoutes() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <BrowserRouter>
-        <ToastProvider>
-          <AuthProvider>
-            <OfflineBanner />
-            <MyGeeRoutes />
-          </AuthProvider>
-        </ToastProvider>
-      </BrowserRouter>
-    </ErrorBoundary>
+    <ThemeProvider>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <ToastProvider>
+            <AuthProvider>
+              <OfflineBanner />
+              <MyGeeRoutes />
+            </AuthProvider>
+          </ToastProvider>
+        </BrowserRouter>
+      </ErrorBoundary>
+    </ThemeProvider>
   );
 }

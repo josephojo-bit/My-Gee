@@ -65,12 +65,12 @@ export function JoinCircleScreen({onJoined}: {onJoined: () => Promise<void>}) {
     return (
       <div className="mx-auto max-w-md py-6">
         <Card className="p-6 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--mg-surface-tint)] text-[var(--mg-accent)]">
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-stone-900">You&apos;re in!</h1>
-          <p className="mt-1.5 text-base font-semibold text-teal-800">{joinedResult.name}</p>
-          <p className="mt-2 text-sm leading-relaxed text-stone-600">
+          <h1 className="mt-4 text-2xl font-bold text-[var(--mg-ink)]">You&apos;re in!</h1>
+          <p className="mt-1.5 text-base font-semibold text-[var(--mg-accent)]">{joinedResult.name}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--mg-muted)]">
             You&apos;ll get your first Gees when the next cycle starts.
           </p>
 
@@ -97,11 +97,11 @@ export function JoinCircleScreen({onJoined}: {onJoined: () => Promise<void>}) {
   return (
     <div className="mx-auto max-w-md py-6">
       <Card className="p-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--mg-surface-tint)] text-[var(--mg-accent)]">
           <UserPlus className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h1 className="mt-4 text-xl font-bold text-stone-900">Join a Circle</h1>
-        <p className="mt-1.5 text-sm text-stone-600">
+        <h1 className="mt-4 text-xl font-bold text-[var(--mg-ink)]">Join a Circle</h1>
+        <p className="mt-1.5 text-sm text-[var(--mg-muted)]">
           Enter the invite code shared with you to join the Circle.
         </p>
 
@@ -115,15 +115,18 @@ export function JoinCircleScreen({onJoined}: {onJoined: () => Promise<void>}) {
             }}
             placeholder="ABCD2345"
             aria-label="Invite code"
-            className="min-h-[54px] w-full rounded-2xl border border-stone-300 bg-stone-50 px-4 text-center font-mono text-xl font-bold tracking-[0.22em] text-stone-900 placeholder:text-stone-400 focus:border-teal-700 focus:bg-white focus:outline-none"
+            className="min-h-[54px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-center font-mono text-xl font-bold tracking-[0.22em] text-[var(--mg-ink)] placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
           />
 
           {joinError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-left text-xs font-medium text-stone-900"
+              className="flex items-start gap-2 rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-3.5 py-2.5 text-left text-xs font-medium text-[var(--mg-ink)]"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--mg-amber-text)]"
+                aria-hidden="true"
+              />
               <span>{joinError}</span>
             </div>
           ) : null}
@@ -138,7 +141,7 @@ export function JoinCircleScreen({onJoined}: {onJoined: () => Promise<void>}) {
               clearPendingInvite();
               navigate('/circles', {replace: true});
             }}
-            className="min-h-[44px] w-full text-xs font-semibold text-stone-500 hover:text-stone-800"
+            className="min-h-[44px] w-full text-xs font-semibold text-[var(--mg-muted)] hover:text-[var(--mg-ink)]"
           >
             Back to Circles
           </button>

@@ -57,20 +57,20 @@ export function GeeSuccessView({
         {/* Warm Celebration Emblem */}
         <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
           <svg viewBox="0 0 88 88" className="h-20 w-20" fill="none" aria-hidden="true">
-            <circle cx="44" cy="44" r="38" fill="#CCFBF1" />
-            <circle cx="72" cy="18" r="6" fill="#F59E0B" />
-            <circle cx="16" cy="24" r="4" fill="#0F766E" fillOpacity="0.35" />
-            <circle cx="72" cy="68" r="4.5" fill="#0F766E" fillOpacity="0.35" />
+            <circle cx="44" cy="44" r="38" fill="var(--mg-illus-teal-bg)" />
+            <circle cx="72" cy="18" r="6" fill="var(--mg-amber)" />
+            <circle cx="16" cy="24" r="4" fill="var(--mg-accent)" fillOpacity="0.4" />
+            <circle cx="72" cy="68" r="4.5" fill="var(--mg-accent)" fillOpacity="0.4" />
           </svg>
           <CheckCircle2
-            className="absolute h-10 w-10 text-teal-700"
+            className="absolute h-10 w-10 text-[var(--mg-accent)]"
             strokeWidth={2.4}
             aria-hidden="true"
           />
         </div>
 
-        <h1 className="mt-4 text-2xl font-bold tracking-tight text-stone-900">Gee completed</h1>
-        <p className="mt-1.5 text-sm text-stone-600">
+        <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--mg-ink)]">Gee completed</h1>
+        <p className="mt-1.5 text-sm text-[var(--mg-muted)]">
           {otherName
             ? direction === 'incoming'
               ? `You confirmed your connection with ${otherName}.`
@@ -79,18 +79,18 @@ export function GeeSuccessView({
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 px-3 py-3.5">
-            <p className="text-xs font-medium text-stone-500">Cycle progress</p>
-            <p className="mt-1 text-lg font-bold text-teal-800 tabular-nums">
+          <div className="rounded-2xl border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] px-3 py-3.5">
+            <p className="text-xs font-medium text-[var(--mg-muted)]">Cycle progress</p>
+            <p className="mt-1 text-lg font-bold text-[var(--mg-accent)] tabular-nums">
               {progressText ?? '—'}
             </p>
           </div>
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-200 bg-amber-50/70 px-3 py-3.5">
-            <p className="text-xs font-medium text-amber-900">Current streak</p>
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-3 py-3.5">
+            <p className="text-xs font-medium text-[var(--mg-amber-text)]">Current streak</p>
             <div className="mt-1">
               <StatusChip
                 tone="amber"
-                icon={<Flame className="h-4 w-4 text-amber-500" aria-hidden="true" />}
+                icon={<Flame className="h-4 w-4 text-[var(--mg-amber)]" aria-hidden="true" />}
               >
                 <span className="tabular-nums">{streak !== null ? `${streak}-cycle` : '—'}</span>
               </StatusChip>

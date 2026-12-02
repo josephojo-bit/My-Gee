@@ -201,7 +201,7 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-teal-800"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--mg-accent)] hover:text-[var(--mg-accent-hover)]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Home
@@ -389,7 +389,7 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
       <button
         type="button"
         onClick={() => navigate('/')}
-        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-teal-800 hover:text-teal-900"
+        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--mg-accent)] hover:text-[var(--mg-accent-hover)]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Home
@@ -397,13 +397,13 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
 
       {stage === 'waiting_recipient' ? (
         <Card className="p-6 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--mg-surface-amber)] text-[var(--mg-amber-text)]">
             <Clock className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-xl font-bold text-stone-900">
+          <h1 className="mt-4 text-xl font-bold text-[var(--mg-ink)]">
             Waiting for {otherName} to confirm
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-stone-600">
+          <p className="mt-2 text-sm leading-relaxed text-[var(--mg-muted)]">
             We sent a quick prompt to {otherName}. This screen updates automatically once they
             confirm.
           </p>
@@ -420,11 +420,11 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
 
       {stage === 'recipient_not_yet' ? (
         <Card className="p-6 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--mg-surface-amber)] text-[var(--mg-amber-text)]">
             <AlertCircle className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-lg font-bold text-stone-900">Not confirmed yet</h1>
-          <p className="mt-2 text-sm leading-relaxed text-stone-600">
+          <h1 className="mt-4 text-lg font-bold text-[var(--mg-ink)]">Not confirmed yet</h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--mg-muted)]">
             It looks like {otherName} hasn&apos;t marked this yet. Try again when you&apos;ve
             connected.
           </p>
@@ -449,10 +449,10 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
           <div className="flex justify-center">
             <Avatar name={otherName} avatarUrl={gee.other_avatar_url} size="md" />
           </div>
-          <h1 className="mt-3 text-xl font-bold text-stone-900">
+          <h1 className="mt-3 text-xl font-bold text-[var(--mg-ink)]">
             Ask {otherName} for their Gee Code
           </h1>
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-[var(--mg-muted)]">
             Enter the 4-digit code they share with you.
           </p>
 
@@ -473,7 +473,7 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleDigitKeyDown(idx, e)}
                   aria-label={`Digit ${idx + 1}`}
-                  className="h-16 w-full rounded-2xl border border-stone-300 bg-white text-center font-mono text-2xl font-bold text-stone-900 tabular-nums focus:border-teal-700 focus:outline-none disabled:bg-stone-100 disabled:text-stone-400"
+                  className="h-16 w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] text-center font-mono text-2xl font-bold text-[var(--mg-ink)] tabular-nums focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
                 />
               ))}
             </div>
@@ -481,16 +481,16 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
             {codeError ? (
               <div
                 role="alert"
-                className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-stone-900"
+                className="rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-4 py-3 text-xs font-medium text-[var(--mg-ink)]"
               >
                 <p>{codeError}</p>
                 {attemptsLeft !== null ? (
-                  <p className="mt-1 font-semibold text-amber-900 tabular-nums">
+                  <p className="mt-1 font-semibold text-[var(--mg-amber-text)] tabular-nums">
                     {attemptsLeft} {attemptsLeft === 1 ? 'try' : 'tries'} left
                   </p>
                 ) : null}
                 {isExpired ? (
-                  <p className="mt-1 text-stone-700">
+                  <p className="mt-1 text-[var(--mg-muted)]">
                     Ask {otherName} to tap &ldquo;Get a new code&rdquo; and share the fresh code.
                   </p>
                 ) : null}
@@ -511,7 +511,7 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
               type="button"
               disabled={completing}
               onClick={() => setStage('choose')}
-              className="min-h-[44px] w-full text-xs font-semibold text-stone-500 hover:text-stone-800"
+              className="min-h-[44px] w-full text-xs font-semibold text-[var(--mg-muted)] hover:text-[var(--mg-ink)] disabled:opacity-45"
             >
               Back
             </button>
@@ -525,8 +525,8 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
             <div className="flex justify-center">
               <Avatar name={otherName} avatarUrl={gee.other_avatar_url} size="lg" />
             </div>
-            <h1 className="mt-3 text-xl font-bold text-stone-900">{otherName}</h1>
-            <p className="mt-1 text-xs font-medium text-stone-500">{circle.name}</p>
+            <h1 className="mt-3 text-xl font-bold text-[var(--mg-ink)]">{otherName}</h1>
+            <p className="mt-1 text-xs font-medium text-[var(--mg-muted)]">{circle.name}</p>
 
             <div className="mt-6 space-y-3">
               {acceptedTypes.map((type) => (
@@ -546,7 +546,7 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
             </div>
 
             {inPersonNote ? (
-              <div className="mt-5 rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-sm font-medium text-teal-950">
+              <div className="mt-5 rounded-2xl border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] px-4 py-3 text-sm font-medium text-[var(--mg-ink)]">
                 Enjoy meeting up! Come back here afterwards.
               </div>
             ) : null}
@@ -554,7 +554,7 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
 
           {hasReachedOut ? (
             <Card className="space-y-4 p-5 text-center">
-              <h2 className="text-base font-bold text-stone-900">
+              <h2 className="text-base font-bold text-[var(--mg-ink)]">
                 Did you connect with {otherName}?
               </h2>
 

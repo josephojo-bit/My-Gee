@@ -29,11 +29,14 @@ import {
 } from '../components/UiPrimitives';
 import {
   formatCycleEndsLabel,
+  formatShortCycleEndDate,
   getFriendlyGeeStatus,
   getLagosGreeting,
+  isCycleEndTodayOrLater,
 } from '../lib/labels';
 import {callRpc} from '../lib/rpc';
-import type {GeeAssignment, MyCircle, StartCycleResult} from '../types/mygee';
+import {supabase} from '../lib/supabase';
+import type {CircleDashboard, GeeAssignment, MyCircle, StartCycleResult} from '../types/mygee';
 
 type HomeGeeTab = 'outgoing' | 'incoming';
 
@@ -67,7 +70,12 @@ export function HomeScreen({
   const [geesError, setGeesError] = useState<string | null>(null);
   const [gees, setGees] = useState<GeeAssignment[]>([]);
   const [streak, setStreak] = useState<number>(0);
+  const [dashboard, setDashboard] = useState<CircleDashboard | null>(null);
   const [startingCycle, setStartingCycle] = useState<boolean>(false);
+  const [startCycleNotice, setStartCycleNotice] = useState<{
+    tone: 'info' | 'success';
+    text: string;
+  } | null>(null);
   const [showCreate, setShowCreate] = useState<boolean>(false);
 
   const outgoingTabRef = useRef<HTMLButtonElement | null>(null);
@@ -90,6 +98,7 @@ export function HomeScreen({
         setSelectedCircleId(circleId);
         rememberedHomeTab = 'outgoing';
         setActiveTab('outgoing');
+        setStartCycleNotice(null);
       }
     },
     [selectedCircleId],
@@ -135,6 +144,7 @@ export function HomeScreen({
     if (!activeCircle) {
       setGees([]);
       setStreak(0);
+      setDashboard(null);
       setGeesError(null);
       return;
     }
@@ -142,9 +152,10 @@ export function HomeScreen({
     setGeesLoading(true);
     setGeesError(null);
 
-    const [geesRes, streakRes] = await Promise.all([
+    const [geesRes, streakRes, dashRes] = await Promise.all([
       callRpc<GeeAssignment[]>('my_gees', {p_circle_id: activeCircle.circle_id}),
       callRpc<number>('my_streak', {p_circle_id: activeCircle.circle_id}),
+      callRpc<CircleDashboard>('circle_dashboard', {p_circle_id: activeCircle.circle_id}),
     ]);
 
     setGeesLoading(false);
@@ -152,11 +163,13 @@ export function HomeScreen({
     if (geesRes.error) {
       setGeesError(geesRes.error);
       setGees([]);
+      setDashboard(null);
       return;
     }
 
     setGees(Array.isArray(geesRes.data) ? geesRes.data : []);
     setStreak(typeof streakRes.data === 'number' ? streakRes.data : 0);
+    setDashboard(dashRes.error ? null : (dashRes.data ?? null));
   }, [activeCircle]);
 
   useEffect(() => {
@@ -263,21 +276,45 @@ export function HomeScreen({
   const firstName = profile?.name?.trim().split(/\s+/)[0] || 'friend';
   const greeting = getLagosGreeting(firstName);
 
+  const cycleIsRunning = Boolean(
+    dashboard?.has_cycle && isCycleEndTodayOrLater(dashboard.cycle_end),
+  );
+  const runningCycleUntilLabel =
+    dashboard?.has_cycle ? formatShortCycleEndDate(dashboard.cycle_end) : '';
+
   const handleStartCycleNow = async () => {
     if (!activeCircle || startingCycle) return;
     setStartingCycle(true);
-    const {data, error} = await callRpc<StartCycleResult>('start_cycle_now', {
-      p_circle_id: activeCircle.circle_id,
-    });
-    setStartingCycle(false);
+    setStartCycleNotice(null);
+    try {
+      const {data, error} = await supabase.rpc('start_cycle_now', {
+        p_circle_id: activeCircle.circle_id,
+      });
 
-    if (error) {
-      showError(error);
-      return;
+      if (error) {
+        showError(error.message || 'Could not start a cycle right now.');
+        return;
+      }
+
+      const result = data as StartCycleResult | null;
+      if (result && result.ok === false) {
+        const notice =
+          result.message || result.error || 'A cycle is already running for this Circle.';
+        setStartCycleNotice({tone: 'info', text: notice});
+        return;
+      }
+
+      const successText = 'The new cycle has started.';
+      setStartCycleNotice({tone: 'success', text: successText});
+      showSuccess(successText);
+      await loadCircleGees();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Could not start a cycle right now.';
+      showError(message);
+    } finally {
+      setStartingCycle(false);
     }
-
-    showSuccess(data?.message || 'First cycle started!');
-    await loadCircleGees();
   };
 
   if (circlesLoading && circles.length === 0) {
@@ -294,8 +331,8 @@ export function HomeScreen({
         <div className="space-y-5">
           <InstallBanner />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-stone-900">{greeting}</h1>
-            <p className="mt-1 text-sm text-stone-600">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--mg-ink)]">{greeting}</h1>
+            <p className="mt-1 text-sm text-[var(--mg-muted)]">
               Create a Circle or join one to start connecting regularly.
             </p>
           </div>
@@ -340,7 +377,7 @@ export function HomeScreen({
     >
       {/* Pull-to-refresh indicator */}
       {pullDistance > 12 || refreshing ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl bg-teal-50/70 py-2 text-xs font-semibold text-teal-900">
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] py-2 text-xs font-semibold text-[var(--mg-accent)]">
           {refreshing ? (
             <>
               <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -362,15 +399,15 @@ export function HomeScreen({
         <button
           type="button"
           onClick={() => navigate('/reminders')}
-          className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/75 px-4 py-3 text-left transition-colors hover:bg-amber-50"
+          className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-4 py-3 text-left transition-colors hover:brightness-105"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <Bell className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <span className="truncate text-xs font-semibold text-stone-900">
+            <Bell className="h-4 w-4 shrink-0 text-[var(--mg-amber-text)]" aria-hidden="true" />
+            <span className="truncate text-xs font-semibold text-[var(--mg-ink)]">
               You have {unreadCount} unread {unreadCount === 1 ? 'reminder' : 'reminders'}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--mg-accent)] whitespace-nowrap shrink-0">
             View
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </span>
@@ -395,8 +432,8 @@ export function HomeScreen({
                 onClick={() => handleSelectCircle(circle.circle_id)}
                 className={`min-h-[44px] rounded-2xl px-4 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-teal-700 text-white'
-                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                    ? 'bg-[var(--mg-teal)] text-white'
+                    : 'border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
                 }`}
               >
                 {circle.name}
@@ -409,10 +446,10 @@ export function HomeScreen({
       {/* Greeting, Streak, and Cycle End Date */}
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">{greeting}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-stone-600">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--mg-ink)]">{greeting}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--mg-muted)]">
             {activeCircle ? (
-              <span className="font-semibold text-stone-800">{activeCircle.name}</span>
+              <span className="font-semibold text-[var(--mg-ink)]">{activeCircle.name}</span>
             ) : null}
             {cycleEndIso ? (
               <>
@@ -425,7 +462,7 @@ export function HomeScreen({
 
         <StatusChip
           tone="amber"
-          icon={<Flame className="h-4 w-4 text-amber-500" aria-hidden="true" />}
+          icon={<Flame className="h-4 w-4 text-[var(--mg-amber)]" aria-hidden="true" />}
           className="self-start px-3.5 py-2"
         >
           <span className="tabular-nums">{streak}-cycle Gee streak</span>
@@ -439,23 +476,39 @@ export function HomeScreen({
       ) : null}
 
       {!geesLoading && !geesError && gees.length === 0 ? (
-        <EmptyState
-          icon={<Sparkles className="h-6 w-6" aria-hidden="true" />}
-          title="Your first Gees arrive when the next cycle starts."
-          description={
-            activeCircle?.my_role === 'admin'
-              ? 'You can start the first cycle right now, or wait for the automatic morning start.'
-              : 'Once the next cycle begins, your assigned Gees will appear right here.'
-          }
-          action={
-            activeCircle?.my_role === 'admin' ? (
-              <Button loading={startingCycle} disabled={startingCycle} onClick={handleStartCycleNow}>
-                <Play className="h-4 w-4" aria-hidden="true" />
-                Start now
-              </Button>
-            ) : undefined
-          }
-        />
+        <div className="space-y-3">
+          <EmptyState
+            icon={<Sparkles className="h-6 w-6" aria-hidden="true" />}
+            title="Your first Gees arrive when the next cycle starts."
+            description={
+              cycleIsRunning
+                ? `A cycle is running until ${runningCycleUntilLabel}. The next cycle starts the morning after it ends.`
+                : activeCircle?.my_role === 'admin'
+                  ? 'You can start the first cycle right now, or wait for the automatic morning start.'
+                  : 'Once the next cycle begins, your assigned Gees will appear right here.'
+            }
+            action={
+              activeCircle?.my_role === 'admin' && dashboard && !cycleIsRunning ? (
+                <Button loading={startingCycle} disabled={startingCycle} onClick={handleStartCycleNow}>
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  Start now
+                </Button>
+              ) : undefined
+            }
+          />
+          {startCycleNotice ? (
+            <p
+              role="status"
+              className={`rounded-2xl px-4 py-3 text-xs font-medium ${
+                startCycleNotice.tone === 'success'
+                  ? 'border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] text-[var(--mg-accent)]'
+                  : 'border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] text-[var(--mg-ink)]'
+              }`}
+            >
+              {startCycleNotice.text}
+            </p>
+          ) : null}
+        </div>
       ) : null}
 
       {!geesLoading && !geesError && gees.length > 0 && activeCircle ? (
@@ -463,16 +516,16 @@ export function HomeScreen({
           {/* Overall Progress Bar (always visible above the tabs) */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-stone-900">Your Gees this cycle</h2>
-              <span className="text-xs font-semibold text-teal-800 tabular-nums">
+              <h2 className="text-base font-bold text-[var(--mg-ink)]">Your Gees this cycle</h2>
+              <span className="text-xs font-semibold text-[var(--mg-accent)] tabular-nums">
                 {confirmedOutgoingCount} of {totalOutgoingCount} of your Gees connected
               </span>
             </div>
 
             {totalOutgoingCount > 0 ? (
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-stone-200/80">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--mg-border)]">
                 <div
-                  className="h-full rounded-full bg-teal-700 transition-all duration-300"
+                  className="h-full rounded-full bg-[#0F766E] transition-all duration-300 dark:bg-[#5EEAD4]"
                   style={{width: `${progressPercent}%`}}
                 />
               </div>
@@ -480,11 +533,11 @@ export function HomeScreen({
           </div>
 
           {/* Sticky Two-Tab Switcher */}
-          <div className="sticky top-14 z-20 -mx-4 bg-[#F8F7F4]/95 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-16">
+          <div className="sticky top-14 z-20 -mx-4 bg-[var(--mg-header-bg)] px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-16">
             <div
               role="tablist"
               aria-label="Gee lists"
-              className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-stone-200/70 p-1"
+              className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-[var(--mg-track)] p-1"
             >
               <button
                 ref={outgoingTabRef}
@@ -498,8 +551,8 @@ export function HomeScreen({
                 onKeyDown={handleTabKeyDown}
                 className={`flex min-h-[48px] items-center justify-center rounded-xl px-2.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
                   activeTab === 'outgoing'
-                    ? 'bg-white text-stone-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] shadow-xs'
+                    : 'text-[var(--mg-muted)] hover:text-[var(--mg-ink)]'
                 }`}
               >
                 <span className="tabular-nums">
@@ -519,15 +572,15 @@ export function HomeScreen({
                 onKeyDown={handleTabKeyDown}
                 className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
                   activeTab === 'incoming'
-                    ? 'bg-white text-stone-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] shadow-xs'
+                    : 'text-[var(--mg-muted)] hover:text-[var(--mg-ink)]'
                 }`}
               >
                 <span>Reaching out to you</span>
                 {incomingActionCount > 0 ? (
                   <span
                     aria-label={`${incomingActionCount} needing action`}
-                    className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-stone-950 tabular-nums"
+                    className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--mg-amber)] px-1.5 text-[11px] font-bold text-stone-950 tabular-nums"
                   >
                     {incomingActionCount}
                   </span>
@@ -543,11 +596,11 @@ export function HomeScreen({
               role="tabpanel"
               aria-labelledby="home-tab-outgoing"
               tabIndex={0}
-              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mg-focus)]"
             >
               {displayOutgoing.length === 0 ? (
                 <Card>
-                  <p className="text-sm text-stone-600">
+                  <p className="text-sm text-[var(--mg-muted)]">
                     No outgoing Gees assigned in this cycle right now.
                   </p>
                 </Card>
@@ -563,7 +616,7 @@ export function HomeScreen({
                         <div className="flex items-center gap-3.5">
                           <Avatar name={name} avatarUrl={gee.other_avatar_url} size="md" />
                           <div className="min-w-0 flex-1">
-                            <h3 className="truncate text-base font-bold text-stone-900">{name}</h3>
+                            <h3 className="truncate text-base font-bold text-[var(--mg-ink)]">{name}</h3>
                             <div className="mt-1.5">
                               <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
                             </div>
@@ -595,11 +648,11 @@ export function HomeScreen({
               role="tabpanel"
               aria-labelledby="home-tab-incoming"
               tabIndex={0}
-              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mg-focus)]"
             >
               {displayIncoming.length === 0 ? (
                 <Card>
-                  <p className="text-sm text-stone-600">
+                  <p className="text-sm text-[var(--mg-muted)]">
                     No one is assigned to reach out to you this cycle.
                   </p>
                 </Card>
@@ -620,7 +673,7 @@ export function HomeScreen({
                         <div className="flex items-center gap-3.5">
                           <Avatar name={name} avatarUrl={gee.other_avatar_url} size="md" />
                           <div className="min-w-0 flex-1">
-                            <h3 className="truncate text-base font-bold text-stone-900">{name}</h3>
+                            <h3 className="truncate text-base font-bold text-[var(--mg-ink)]">{name}</h3>
                             <div className="mt-1.5">
                               <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
                             </div>

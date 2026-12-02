@@ -24,8 +24,8 @@ export function CirclesScreen({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">Circles</h1>
-          <p className="mt-0.5 text-sm text-stone-600">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--mg-ink)]">Circles</h1>
+          <p className="mt-0.5 text-sm text-[var(--mg-muted)]">
             Your groups for regular calls, chats, and catch-ups.
           </p>
         </div>
@@ -73,17 +73,17 @@ export function CirclesScreen({
               key={circle.circle_id}
               type="button"
               onClick={() => navigate(`/circles/${circle.circle_id}`)}
-              className="flex min-h-[84px] w-full items-center justify-between gap-4 rounded-3xl border border-stone-200/80 bg-white p-5 text-left transition-colors hover:border-teal-300 hover:bg-teal-50/20 active:scale-[0.995]"
+              className="flex min-h-[84px] w-full items-center justify-between gap-4 rounded-3xl border border-[var(--mg-border)] bg-[var(--mg-surface)] p-5 text-left transition-colors hover:border-[var(--mg-accent)] hover:bg-[var(--mg-surface-elevated)] active:scale-[0.995]"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="truncate text-base font-bold text-stone-900">{circle.name}</h2>
+                  <h2 className="truncate text-base font-bold text-[var(--mg-ink)]">{circle.name}</h2>
                   <StatusChip tone={circle.my_role === 'admin' ? 'teal' : 'neutral'}>
                     {circle.my_role === 'admin' ? 'Admin' : 'Member'}
                   </StatusChip>
                 </div>
 
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--mg-muted)]">
                   <span>{CIRCLE_TYPE_LABELS[circle.type]}</span>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">
@@ -92,13 +92,13 @@ export function CirclesScreen({
                   {circle.my_status === 'paused' ? (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-semibold text-amber-800">Paused</span>
+                      <span className="font-semibold text-[var(--mg-amber-text)]">Paused</span>
                     </>
                   ) : null}
                 </div>
               </div>
 
-              <ChevronRight className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
+              <ChevronRight className="h-5 w-5 shrink-0 text-[var(--mg-subtle)]" aria-hidden="true" />
             </button>
           ))}
         </div>

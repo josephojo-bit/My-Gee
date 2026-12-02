@@ -90,8 +90,8 @@ export function RemindersScreen({
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">Reminders</h1>
-          <p className="mt-0.5 text-sm text-stone-600">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--mg-ink)]">Reminders</h1>
+          <p className="mt-0.5 text-sm text-[var(--mg-muted)]">
             Gentle nudges for check-ins and confirmations.
           </p>
         </div>
@@ -104,7 +104,7 @@ export function RemindersScreen({
             onClick={handleMarkAllRead}
             className="min-h-[44px] px-4 text-xs"
           >
-            <CheckCheck className="h-4 w-4 text-teal-700" aria-hidden="true" />
+            <CheckCheck className="h-4 w-4 text-[var(--mg-accent)]" aria-hidden="true" />
             {markingAll ? 'Updating...' : 'Mark all as read'}
           </Button>
         ) : null}
@@ -133,18 +133,18 @@ export function RemindersScreen({
                 onClick={() => handleOpenReminder(item)}
                 className={`flex min-h-[76px] w-full flex-col gap-1.5 rounded-3xl border p-4 text-left transition-colors ${
                   isUnread
-                    ? 'border-amber-300 bg-amber-50/45 hover:bg-amber-50/80'
-                    : 'border-stone-200/80 bg-white hover:bg-stone-50'
+                    ? 'border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] hover:brightness-105'
+                    : 'border-[var(--mg-border)] bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-elevated)]'
                 }`}
               >
                 <div className="flex w-full items-start justify-between gap-3">
-                  <p className="text-sm font-bold text-stone-900">{item.title}</p>
-                  <span className="text-xs font-medium text-stone-500 whitespace-nowrap shrink-0">
+                  <p className="text-sm font-bold text-[var(--mg-ink)]">{item.title}</p>
+                  <span className="text-xs font-medium text-[var(--mg-muted)] whitespace-nowrap shrink-0">
                     {isUnread ? 'New · ' : ''}
                     {formatRelativeTime(item.created_at)}
                   </span>
                 </div>
-                <p className="text-sm leading-relaxed text-stone-600">{item.body}</p>
+                <p className="text-sm leading-relaxed text-[var(--mg-muted)]">{item.body}</p>
               </button>
             );
           })}

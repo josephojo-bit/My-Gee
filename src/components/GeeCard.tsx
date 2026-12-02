@@ -40,11 +40,11 @@ export function GeeCard({gee, circleName}: GeeCardProps) {
       <div className="flex items-start gap-3.5">
         <Avatar name={displayName} avatarUrl={gee.other_avatar_url} size="md" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-bold text-stone-900">{displayName}</h3>
+          <h3 className="truncate text-base font-bold text-[var(--mg-ink)]">{displayName}</h3>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--mg-muted)]">
             {circleName ? <span>{circleName}</span> : null}
             {circleName && cycleRange ? <span aria-hidden="true">·</span> : null}
             {cycleRange ? <span className="tabular-nums">{cycleRange}</span> : null}
