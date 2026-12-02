@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react';
 import {
   ArrowDown,
   Bell,
@@ -35,6 +35,11 @@ import {
 import {callRpc} from '../lib/rpc';
 import type {GeeAssignment, MyCircle, StartCycleResult} from '../types/mygee';
 
+type HomeGeeTab = 'outgoing' | 'incoming';
+
+let rememberedHomeTab: HomeGeeTab = 'outgoing';
+let rememberedCircleId = '';
+
 export function HomeScreen({
   circles,
   circlesLoading,
@@ -56,7 +61,8 @@ export function HomeScreen({
   const {showError, showSuccess} = useToast();
 
   const requestedCircleId = searchParams.get('circle');
-  const [selectedCircleId, setSelectedCircleId] = useState<string>('');
+  const [selectedCircleId, setSelectedCircleId] = useState<string>(() => rememberedCircleId);
+  const [activeTab, setActiveTab] = useState<HomeGeeTab>(() => rememberedHomeTab);
   const [geesLoading, setGeesLoading] = useState<boolean>(false);
   const [geesError, setGeesError] = useState<string | null>(null);
   const [gees, setGees] = useState<GeeAssignment[]>([]);
@@ -64,25 +70,59 @@ export function HomeScreen({
   const [startingCycle, setStartingCycle] = useState<boolean>(false);
   const [showCreate, setShowCreate] = useState<boolean>(false);
 
+  const outgoingTabRef = useRef<HTMLButtonElement | null>(null);
+  const incomingTabRef = useRef<HTMLButtonElement | null>(null);
+
   // Pull-to-refresh state
   const touchStartY = useRef<number | null>(null);
   const [pullDistance, setPullDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
+  const selectTab = useCallback((nextTab: HomeGeeTab) => {
+    rememberedHomeTab = nextTab;
+    setActiveTab(nextTab);
+  }, []);
+
+  const handleSelectCircle = useCallback(
+    (circleId: string) => {
+      if (circleId !== selectedCircleId) {
+        rememberedCircleId = circleId;
+        setSelectedCircleId(circleId);
+        rememberedHomeTab = 'outgoing';
+        setActiveTab('outgoing');
+      }
+    },
+    [selectedCircleId],
+  );
+
   useEffect(() => {
     if (circles.length === 0) {
+      rememberedCircleId = '';
+      rememberedHomeTab = 'outgoing';
       setSelectedCircleId('');
+      setActiveTab('outgoing');
       return;
     }
 
     if (requestedCircleId && circles.some((c) => c.circle_id === requestedCircleId)) {
+      if (rememberedCircleId && rememberedCircleId !== requestedCircleId) {
+        rememberedHomeTab = 'outgoing';
+        setActiveTab('outgoing');
+      }
+      rememberedCircleId = requestedCircleId;
       setSelectedCircleId(requestedCircleId);
       setSearchParams({}, {replace: true});
       return;
     }
 
     if (!selectedCircleId || !circles.some((c) => c.circle_id === selectedCircleId)) {
-      setSelectedCircleId(circles[0].circle_id);
+      const fallbackId = circles[0].circle_id;
+      if (rememberedCircleId && rememberedCircleId !== fallbackId) {
+        rememberedHomeTab = 'outgoing';
+        setActiveTab('outgoing');
+      }
+      rememberedCircleId = fallbackId;
+      setSelectedCircleId(fallbackId);
     }
   }, [circles, requestedCircleId, selectedCircleId, setSearchParams]);
 
@@ -182,6 +222,37 @@ export function HomeScreen({
   const totalOutgoingCount = displayOutgoing.length;
   const progressPercent =
     totalOutgoingCount > 0 ? Math.round((confirmedOutgoingCount / totalOutgoingCount) * 100) : 0;
+
+  const incomingActionCount = useMemo(
+    () =>
+      displayIncoming.filter(
+        (gee) =>
+          gee.status === 'pending_confirmation' ||
+          (activeCircle?.verification_method === 'code' &&
+            (gee.status === 'assigned' || gee.status === 'in_progress')),
+      ).length,
+    [activeCircle?.verification_method, displayIncoming],
+  );
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    let nextTab: HomeGeeTab | null = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      nextTab = activeTab === 'outgoing' ? 'incoming' : 'outgoing';
+    } else if (e.key === 'Home') {
+      nextTab = 'outgoing';
+    } else if (e.key === 'End') {
+      nextTab = 'incoming';
+    }
+
+    if (!nextTab) return;
+    e.preventDefault();
+    selectTab(nextTab);
+    if (nextTab === 'outgoing') {
+      outgoingTabRef.current?.focus();
+    } else {
+      incomingTabRef.current?.focus();
+    }
+  };
 
   const cycleEndIso =
     currentOutgoing[0]?.cycle_end ||
@@ -321,7 +392,7 @@ export function HomeScreen({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setSelectedCircleId(circle.circle_id)}
+                onClick={() => handleSelectCircle(circle.circle_id)}
                 className={`min-h-[44px] rounded-2xl px-4 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-teal-700 text-white'
@@ -388,9 +459,9 @@ export function HomeScreen({
       ) : null}
 
       {!geesLoading && !geesError && gees.length > 0 && activeCircle ? (
-        <div className="space-y-7">
-          {/* Your Gees this cycle (Outgoing) */}
-          <section className="space-y-3.5">
+        <div className="space-y-4">
+          {/* Overall Progress Bar (always visible above the tabs) */}
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-bold text-stone-900">Your Gees this cycle</h2>
               <span className="text-xs font-semibold text-teal-800 tabular-nums">
@@ -406,112 +477,191 @@ export function HomeScreen({
                 />
               </div>
             ) : null}
+          </div>
 
-            {displayOutgoing.length === 0 ? (
-              <Card>
-                <p className="text-sm text-stone-600">
-                  No outgoing Gees assigned in this cycle right now.
-                </p>
-              </Card>
-            ) : (
-              <div className="grid gap-3 md:grid-cols-2">
-                {displayOutgoing.map((gee) => {
-                  const statusMeta = getFriendlyGeeStatus(gee.status);
-                  const name = gee.other_name?.trim() || 'Circle member';
-                  const canConnect = gee.status === 'assigned' || gee.status === 'in_progress';
+          {/* Sticky Two-Tab Switcher */}
+          <div className="sticky top-14 z-20 -mx-4 bg-[#F8F7F4]/95 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-16">
+            <div
+              role="tablist"
+              aria-label="Gee lists"
+              className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-stone-200/70 p-1"
+            >
+              <button
+                ref={outgoingTabRef}
+                id="home-tab-outgoing"
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'outgoing'}
+                aria-controls="home-panel-outgoing"
+                tabIndex={activeTab === 'outgoing' ? 0 : -1}
+                onClick={() => selectTab('outgoing')}
+                onKeyDown={handleTabKeyDown}
+                className={`flex min-h-[48px] items-center justify-center rounded-xl px-2.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
+                  activeTab === 'outgoing'
+                    ? 'bg-white text-stone-900 shadow-xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <span className="tabular-nums">
+                  Your Gees ({confirmedOutgoingCount}/{totalOutgoingCount})
+                </span>
+              </button>
 
-                  return (
-                    <Card key={gee.assignment_id} className="flex flex-col justify-between gap-4">
-                      <div className="flex items-center gap-3.5">
-                        <Avatar name={name} avatarUrl={gee.other_avatar_url} size="md" />
-                        <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-base font-bold text-stone-900">{name}</h3>
-                          <div className="mt-1.5">
-                            <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
+              <button
+                ref={incomingTabRef}
+                id="home-tab-incoming"
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'incoming'}
+                aria-controls="home-panel-incoming"
+                tabIndex={activeTab === 'incoming' ? 0 : -1}
+                onClick={() => selectTab('incoming')}
+                onKeyDown={handleTabKeyDown}
+                className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
+                  activeTab === 'incoming'
+                    ? 'bg-white text-stone-900 shadow-xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <span>Reaching out to you</span>
+                {incomingActionCount > 0 ? (
+                  <span
+                    aria-label={`${incomingActionCount} needing action`}
+                    className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-stone-950 tabular-nums"
+                  >
+                    {incomingActionCount}
+                  </span>
+                ) : null}
+              </button>
+            </div>
+          </div>
+
+          {/* Tab 1 Panel: Your Gees */}
+          {activeTab === 'outgoing' ? (
+            <div
+              id="home-panel-outgoing"
+              role="tabpanel"
+              aria-labelledby="home-tab-outgoing"
+              tabIndex={0}
+              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              {displayOutgoing.length === 0 ? (
+                <Card>
+                  <p className="text-sm text-stone-600">
+                    No outgoing Gees assigned in this cycle right now.
+                  </p>
+                </Card>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {displayOutgoing.map((gee) => {
+                    const statusMeta = getFriendlyGeeStatus(gee.status);
+                    const name = gee.other_name?.trim() || 'Circle member';
+                    const canConnect = gee.status === 'assigned' || gee.status === 'in_progress';
+
+                    return (
+                      <Card key={gee.assignment_id} className="flex flex-col justify-between gap-4">
+                        <div className="flex items-center gap-3.5">
+                          <Avatar name={name} avatarUrl={gee.other_avatar_url} size="md" />
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate text-base font-bold text-stone-900">{name}</h3>
+                            <div className="mt-1.5">
+                              <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {canConnect ? (
-                        <Button
-                          fullWidth
-                          onClick={() =>
-                            navigate(`/gee/${gee.assignment_id}`, {
-                              state: {gee, circle: activeCircle},
-                            })
-                          }
-                        >
-                          Connect
-                        </Button>
-                      ) : null}
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+                        {canConnect ? (
+                          <Button
+                            fullWidth
+                            onClick={() =>
+                              navigate(`/gee/${gee.assignment_id}`, {
+                                state: {gee, circle: activeCircle},
+                              })
+                            }
+                          >
+                            Connect
+                          </Button>
+                        ) : null}
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Tab 2 Panel: Reaching out to you */
+            <div
+              id="home-panel-incoming"
+              role="tabpanel"
+              aria-labelledby="home-tab-incoming"
+              tabIndex={0}
+              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            >
+              {displayIncoming.length === 0 ? (
+                <Card>
+                  <p className="text-sm text-stone-600">
+                    No one is assigned to reach out to you this cycle.
+                  </p>
+                </Card>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {displayIncoming.map((gee) => {
+                    const statusMeta = getFriendlyGeeStatus(gee.status);
+                    const name = gee.other_name?.trim() || 'Circle member';
+                    const showConfirmBtn =
+                      gee.status === 'pending_confirmation' &&
+                      gee.verification_method === 'recipient';
+                    const showCodeBtn =
+                      activeCircle.verification_method === 'code' &&
+                      (gee.status === 'assigned' || gee.status === 'in_progress');
 
-          {/* People reaching out to you (Incoming) */}
-          {displayIncoming.length > 0 ? (
-            <section className="space-y-3">
-              <h2 className="text-base font-bold text-stone-900">People reaching out to you</h2>
-              <div className="grid gap-3 md:grid-cols-2">
-                {displayIncoming.map((gee) => {
-                  const statusMeta = getFriendlyGeeStatus(gee.status);
-                  const name = gee.other_name?.trim() || 'Circle member';
-                  const showConfirmBtn =
-                    gee.status === 'pending_confirmation' &&
-                    gee.verification_method === 'recipient';
-                  const showCodeBtn =
-                    activeCircle.verification_method === 'code' &&
-                    (gee.status === 'assigned' || gee.status === 'in_progress');
-
-                  return (
-                    <Card key={gee.assignment_id} className="flex flex-col justify-between gap-4">
-                      <div className="flex items-center gap-3.5">
-                        <Avatar name={name} avatarUrl={gee.other_avatar_url} size="md" />
-                        <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-base font-bold text-stone-900">{name}</h3>
-                          <div className="mt-1.5">
-                            <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
+                    return (
+                      <Card key={gee.assignment_id} className="flex flex-col justify-between gap-4">
+                        <div className="flex items-center gap-3.5">
+                          <Avatar name={name} avatarUrl={gee.other_avatar_url} size="md" />
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate text-base font-bold text-stone-900">{name}</h3>
+                            <div className="mt-1.5">
+                              <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {showConfirmBtn ? (
-                        <Button
-                          fullWidth
-                          onClick={() =>
-                            navigate(`/gee/${gee.assignment_id}/confirm`, {
-                              state: {gee, circle: activeCircle},
-                            })
-                          }
-                        >
-                          <Check className="h-4 w-4" aria-hidden="true" />
-                          Confirm
-                        </Button>
-                      ) : null}
+                        {showConfirmBtn ? (
+                          <Button
+                            fullWidth
+                            onClick={() =>
+                              navigate(`/gee/${gee.assignment_id}/confirm`, {
+                                state: {gee, circle: activeCircle},
+                              })
+                            }
+                          >
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                            Confirm
+                          </Button>
+                        ) : null}
 
-                      {showCodeBtn ? (
-                        <Button
-                          variant="soft"
-                          fullWidth
-                          onClick={() =>
-                            navigate(`/gee/${gee.assignment_id}/code`, {
-                              state: {gee, circle: activeCircle},
-                            })
-                          }
-                        >
-                          <KeyRound className="h-4 w-4" aria-hidden="true" />
-                          Show my Gee Code
-                        </Button>
-                      ) : null}
-                    </Card>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
+                        {showCodeBtn ? (
+                          <Button
+                            variant="soft"
+                            fullWidth
+                            onClick={() =>
+                              navigate(`/gee/${gee.assignment_id}/code`, {
+                                state: {gee, circle: activeCircle},
+                              })
+                            }
+                          >
+                            <KeyRound className="h-4 w-4" aria-hidden="true" />
+                            Show my Gee Code
+                          </Button>
+                        ) : null}
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       ) : null}
     </div>
