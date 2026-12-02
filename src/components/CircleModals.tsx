@@ -324,7 +324,11 @@ export function CreateCircleSheet({
               );
             })}
           </div>
-          <p className="mt-1.5 text-xs text-stone-500">Each Gee is a different person</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
+            Each person reaches out to this many different people each cycle. For example, in a
+            Circle of 4 people, 2 Gees each makes 8 connections. With a small group, start with 1 or
+            2.
+          </p>
         </div>
 
         <div>

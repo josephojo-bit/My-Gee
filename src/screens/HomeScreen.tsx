@@ -465,7 +465,7 @@ export function HomeScreen({
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-bold text-stone-900">Your Gees this cycle</h2>
               <span className="text-xs font-semibold text-teal-800 tabular-nums">
-                {confirmedOutgoingCount} / {totalOutgoingCount} Gees connected
+                {confirmedOutgoingCount} of {totalOutgoingCount} of your Gees connected
               </span>
             </div>
 

@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Flame,
+  Info,
   LogOut,
   MessageCircle,
   PauseCircle,
@@ -150,6 +151,7 @@ export function CircleDetailScreen({
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [startCycleResultMsg, setStartCycleResultMsg] = useState<string | null>(null);
+  const [showConnectionsInfo, setShowConnectionsInfo] = useState(false);
 
   // Confirm dialogs & friendly inline errors
   const [confirmRemoveMember, setConfirmRemoveMember] = useState<CircleMember | null>(null);
@@ -171,19 +173,23 @@ export function CircleDetailScreen({
   ]);
   const [editVerification, setEditVerification] = useState<VerificationMethod>('recipient');
 
+  const settingsMemberCount = members.length || circle?.member_count || 0;
+  const maxSettingsGeesPerCycle =
+    settingsMemberCount > 0 ? Math.max(1, Math.min(4, settingsMemberCount - 1)) : 4;
+
   useEffect(() => {
     if (circle) {
       setEditName(circle.name);
       setEditType(circle.type);
       setEditCycle(circle.cycle);
-      setEditGeesPerCycle(circle.gees_per_cycle);
+      setEditGeesPerCycle(Math.min(circle.gees_per_cycle, maxSettingsGeesPerCycle));
       setEditAcceptedTypes(circle.accepted_types);
       setEditVerification(circle.verification_method);
       if (circle.invite_code) {
         setInviteCode(circle.invite_code);
       }
     }
-  }, [circle]);
+  }, [circle, maxSettingsGeesPerCycle]);
 
   const loadCircleData = useCallback(async () => {
     setLoading(true);
@@ -422,13 +428,15 @@ export function CircleDetailScreen({
       return;
     }
 
+    const safeGeesPerCycle = Math.min(editGeesPerCycle, maxSettingsGeesPerCycle);
+
     setBusyAction('save-settings');
     const {error: rpcErr} = await callRpc('update_circle', {
       p_circle_id: circleId,
       p_name: editName.trim(),
       p_type: editType,
       p_cycle: editCycle,
-      p_gees_per_cycle: editGeesPerCycle,
+      p_gees_per_cycle: safeGeesPerCycle,
       p_accepted_types: editAcceptedTypes,
       p_verification_method: editVerification,
     });
@@ -658,66 +666,117 @@ export function CircleDetailScreen({
                 dashboard.member_count === 1 ? 'member' : 'members'
               } in ${circle.name}. The first Gees will be paired when a cycle begins.`}
             />
-          ) : (
-            <>
-              <Card>
-                <div className="flex items-center gap-5">
-                  <ProgressRing percent={dashboard.percent} />
-                  <div className="min-w-0 flex-1">
+          ) : (() => {
+            const membersWithGees = dashboard.members.filter((m) => m.assigned > 0);
+            const finishedMembers = membersWithGees.filter(
+              (m) => m.connected === m.assigned,
+            ).length;
+            const totalMembersWithGees = membersWithGees.length;
+            const everyoneFinished =
+              totalMembersWithGees > 0 && finishedMembers === totalMembersWithGees;
+
+            const uniformAssigned =
+              dashboard.members.length > 0 &&
+              dashboard.members[0].assigned > 0 &&
+              dashboard.members.every((m) => m.assigned === dashboard.members[0].assigned)
+                ? dashboard.members[0].assigned
+                : null;
+
+            return (
+              <>
+                <Card className="space-y-5">
+                  <div>
                     {formatCycleRange(dashboard.cycle_start, dashboard.cycle_end) ? (
                       <p className="mb-1 text-xs font-medium text-stone-500 tabular-nums">
                         {formatCycleRange(dashboard.cycle_start, dashboard.cycle_end)}
                       </p>
                     ) : null}
-                    <h2 className="text-lg font-bold text-stone-900 tabular-nums">
-                      {dashboard.connected} of {dashboard.assigned} Gees connected
+                    <h2 className="text-xl font-bold leading-snug text-stone-900 tabular-nums">
+                      {everyoneFinished
+                        ? 'Everyone has finished their Gees this cycle!'
+                        : `${finishedMembers} of ${totalMembersWithGees} members have finished their Gees`}
                     </h2>
-                    {Math.round(dashboard.percent) >= 100 ? (
-                      <p className="mt-1.5 text-sm font-semibold text-teal-800">
-                        Everyone connected this cycle!
-                      </p>
-                    ) : (
-                      <p className="mt-1 text-xs text-stone-600">
-                        Every connection keeps your Circle close.
-                      </p>
-                    )}
                   </div>
-                </div>
-              </Card>
 
-              <Card className="p-0 overflow-hidden">
-                <div className="border-b border-stone-100 px-5 py-4">
-                  <h3 className="text-sm font-bold text-stone-900">This cycle</h3>
-                </div>
-                <div className="divide-y divide-stone-100">
-                  {dashboard.members.map((m) => (
-                    <div
-                      key={m.user_id}
-                      className="flex min-h-[68px] items-center justify-between gap-3 px-5 py-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <Avatar name={m.name} avatarUrl={m.avatar_url} size="sm" />
-                        <span className="truncate text-sm font-semibold text-stone-900">
-                          {m.name || 'Circle member'}
-                        </span>
-                      </div>
+                  <div className="flex flex-col items-center text-center">
+                    <ProgressRing percent={dashboard.percent} />
 
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        {m.label ? (
-                          <StatusChip tone={getDashboardChipTone(m.label)}>
-                            {m.label}
-                          </StatusChip>
-                        ) : null}
-                        <span className="text-xs font-semibold text-stone-600 tabular-nums whitespace-nowrap">
-                          {m.connected} of {m.assigned}
-                        </span>
-                      </div>
+                    <div className="mt-3 flex items-center justify-center gap-1.5">
+                      <p className="text-sm font-semibold text-stone-900 tabular-nums">
+                        {dashboard.connected} of {dashboard.assigned} connections made
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowConnectionsInfo((prev) => !prev)}
+                        aria-expanded={showConnectionsInfo}
+                        aria-controls="connections-explainer"
+                        aria-label="How connections are counted"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-teal-800 transition-colors hover:bg-teal-50"
+                      >
+                        <Info className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     </div>
-                  ))}
-                </div>
-              </Card>
-            </>
-          )}
+
+                    {uniformAssigned !== null ? (
+                      <p className="mt-1 max-w-sm text-xs leading-relaxed text-stone-600 tabular-nums">
+                        Each person reaches out to{' '}
+                        {uniformAssigned === 1 ? '1 person' : `${uniformAssigned} people`}, so{' '}
+                        {dashboard.members.length}{' '}
+                        {dashboard.members.length === 1 ? 'person makes' : 'people make'}{' '}
+                        {dashboard.assigned}{' '}
+                        {dashboard.assigned === 1 ? 'connection' : 'connections'}.
+                      </p>
+                    ) : null}
+
+                    {showConnectionsInfo ? (
+                      <div
+                        id="connections-explainer"
+                        role="region"
+                        aria-label="How connections work"
+                        className="mt-3 w-full rounded-2xl border border-teal-200/80 bg-teal-50/55 px-4 py-3 text-left text-xs leading-relaxed text-stone-700"
+                      >
+                        A Gee is one person you reach out to. Each Gee is one connection. If Ada
+                        reaches out to Bola and Bola reaches out to Ada, that counts as two
+                        connections. A connection counts once it is confirmed.
+                      </div>
+                    ) : null}
+                  </div>
+                </Card>
+
+                <Card className="p-0 overflow-hidden">
+                  <div className="border-b border-stone-100 px-5 py-4">
+                    <h3 className="text-sm font-bold text-stone-900">This cycle</h3>
+                  </div>
+                  <div className="divide-y divide-stone-100">
+                    {dashboard.members.map((m) => (
+                      <div
+                        key={m.user_id}
+                        className="flex min-h-[68px] items-center justify-between gap-3 px-5 py-3"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar name={m.name} avatarUrl={m.avatar_url} size="sm" />
+                          <span className="truncate text-sm font-semibold text-stone-900">
+                            {m.name || 'Circle member'}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-1 shrink-0 sm:flex-row sm:items-center sm:gap-2.5">
+                          {m.label ? (
+                            <StatusChip tone={getDashboardChipTone(m.label)}>
+                              {m.label}
+                            </StatusChip>
+                          ) : null}
+                          <span className="text-xs font-semibold text-stone-600 tabular-nums whitespace-nowrap">
+                            {m.connected} of {m.assigned} connected
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              </>
+            );
+          })()}
 
           {/* Members list: names and avatars only */}
           <Card className="p-0 overflow-hidden">
@@ -1043,21 +1102,47 @@ export function CircleDetailScreen({
               <div>
                 <span className="block text-xs font-semibold text-stone-700">Gees per cycle</span>
                 <div className="mt-1.5 grid grid-cols-4 gap-2">
-                  {[1, 2, 3, 4].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setEditGeesPerCycle(n)}
-                      className={`min-h-[44px] rounded-2xl text-sm font-bold tabular-nums transition-colors ${
-                        editGeesPerCycle === n
-                          ? 'bg-teal-700 text-white'
-                          : 'border border-stone-200 bg-stone-50 text-stone-700'
-                      }`}
-                    >
-                      {n}
-                    </button>
-                  ))}
+                  {[1, 2, 3, 4].map((n) => {
+                    const disabledChoice = n > maxSettingsGeesPerCycle;
+                    const active = Math.min(editGeesPerCycle, maxSettingsGeesPerCycle) === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        disabled={disabledChoice}
+                        onClick={() => setEditGeesPerCycle(n)}
+                        className={`min-h-[44px] rounded-2xl text-sm font-bold tabular-nums transition-colors ${
+                          active
+                            ? 'bg-teal-700 text-white'
+                            : 'border border-stone-200 bg-stone-50 text-stone-700'
+                        } disabled:cursor-not-allowed disabled:opacity-35`}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
                 </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  Each person reaches out to this many different people each cycle.{' '}
+                  {settingsMemberCount >= 2 ? (
+                    <>
+                      A Circle of {settingsMemberCount} people with{' '}
+                      {Math.min(editGeesPerCycle, maxSettingsGeesPerCycle)}{' '}
+                      {Math.min(editGeesPerCycle, maxSettingsGeesPerCycle) === 1 ? 'Gee' : 'Gees'}{' '}
+                      each makes{' '}
+                      {settingsMemberCount * Math.min(editGeesPerCycle, maxSettingsGeesPerCycle)}{' '}
+                      connections. With a small group, start with 1 or 2. Since each Gee must be a
+                      different person, the maximum right now is {maxSettingsGeesPerCycle} (
+                      {settingsMemberCount} members minus 1).
+                    </>
+                  ) : (
+                    <>
+                      With a small group, start with 1 or 2. Since each Gee must be a different
+                      person, the maximum is the number of members minus 1 (up to 4), so invite more
+                      people before raising this.
+                    </>
+                  )}
+                </p>
               </div>
 
               <div>
