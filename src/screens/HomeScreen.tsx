@@ -4,7 +4,6 @@ import {
   Bell,
   Check,
   ChevronRight,
-  Flame,
   HeartHandshake,
   KeyRound,
   Play,
@@ -26,6 +25,7 @@ import {
   ErrorState,
   LoadingState,
   StatusChip,
+  StreakFlame,
 } from '../components/UiPrimitives';
 import {
   formatCycleEndsLabel,
@@ -331,8 +331,8 @@ export function HomeScreen({
         <div className="space-y-5">
           <InstallBanner />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--mg-ink)]">{greeting}</h1>
-            <p className="mt-1 text-sm text-[var(--mg-muted)]">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{greeting}</h1>
+            <p className="mt-1 text-sm text-[var(--text-2)]">
               Create a Circle or join one to start connecting regularly.
             </p>
           </div>
@@ -377,7 +377,7 @@ export function HomeScreen({
     >
       {/* Pull-to-refresh indicator */}
       {pullDistance > 12 || refreshing ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] py-2 text-xs font-semibold text-[var(--mg-accent)]">
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] py-2 text-xs font-semibold text-[var(--link)]">
           {refreshing ? (
             <>
               <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -399,15 +399,15 @@ export function HomeScreen({
         <button
           type="button"
           onClick={() => navigate('/reminders')}
-          className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-4 py-3 text-left transition-colors hover:brightness-105"
+          className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] px-4 py-3 text-left transition-colors hover:brightness-105"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <Bell className="h-4 w-4 shrink-0 text-[var(--mg-amber-text)]" aria-hidden="true" />
-            <span className="truncate text-xs font-semibold text-[var(--mg-ink)]">
+            <Bell className="h-4 w-4 shrink-0 text-[var(--orange-text)]" aria-hidden="true" />
+            <span className="truncate text-xs font-semibold text-[var(--text)]">
               You have {unreadCount} unread {unreadCount === 1 ? 'reminder' : 'reminders'}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--mg-accent)] whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--link)] whitespace-nowrap shrink-0">
             View
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </span>
@@ -432,8 +432,8 @@ export function HomeScreen({
                 onClick={() => handleSelectCircle(circle.circle_id)}
                 className={`min-h-[44px] rounded-2xl px-4 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[var(--mg-teal)] text-white'
-                    : 'border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'border border-[var(--border)] bg-[var(--card)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
                 }`}
               >
                 {circle.name}
@@ -446,10 +446,10 @@ export function HomeScreen({
       {/* Greeting, Streak, and Cycle End Date */}
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--mg-ink)]">{greeting}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--mg-muted)]">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{greeting}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--text-2)]">
             {activeCircle ? (
-              <span className="font-semibold text-[var(--mg-ink)]">{activeCircle.name}</span>
+              <span className="font-semibold text-[var(--text)]">{activeCircle.name}</span>
             ) : null}
             {cycleEndIso ? (
               <>
@@ -461,8 +461,8 @@ export function HomeScreen({
         </div>
 
         <StatusChip
-          tone="amber"
-          icon={<Flame className="h-4 w-4 text-[var(--mg-amber)]" aria-hidden="true" />}
+          tone="orange"
+          icon={<StreakFlame className="h-4 w-4" />}
           className="self-start px-3.5 py-2"
         >
           <span className="tabular-nums">{streak}-cycle Gee streak</span>
@@ -501,8 +501,8 @@ export function HomeScreen({
               role="status"
               className={`rounded-2xl px-4 py-3 text-xs font-medium ${
                 startCycleNotice.tone === 'success'
-                  ? 'border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] text-[var(--mg-accent)]'
-                  : 'border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] text-[var(--mg-ink)]'
+                  ? 'border border-[var(--green-tint-border)] bg-[var(--green-tint-bg)] text-[var(--green-text)]'
+                  : 'border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] text-[var(--text)]'
               }`}
             >
               {startCycleNotice.text}
@@ -516,16 +516,22 @@ export function HomeScreen({
           {/* Overall Progress Bar (always visible above the tabs) */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-[var(--mg-ink)]">Your Gees this cycle</h2>
-              <span className="text-xs font-semibold text-[var(--mg-accent)] tabular-nums">
+              <h2 className="text-base font-bold text-[var(--text)]">Your Gees this cycle</h2>
+              <span
+                className={`text-xs font-semibold tabular-nums ${
+                  progressPercent === 100 ? 'text-[var(--green-text)]' : 'text-[var(--link)]'
+                }`}
+              >
                 {confirmedOutgoingCount} of {totalOutgoingCount} of your Gees connected
               </span>
             </div>
 
             {totalOutgoingCount > 0 ? (
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--mg-border)]">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--track)]">
                 <div
-                  className="h-full rounded-full bg-[#0F766E] transition-all duration-300 dark:bg-[#5EEAD4]"
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    progressPercent === 100 ? 'bg-[var(--green)]' : 'bg-[var(--blue-fill)]'
+                  }`}
                   style={{width: `${progressPercent}%`}}
                 />
               </div>
@@ -533,11 +539,11 @@ export function HomeScreen({
           </div>
 
           {/* Sticky Two-Tab Switcher */}
-          <div className="sticky top-14 z-20 -mx-4 bg-[var(--mg-header-bg)] px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-16">
+          <div className="sticky top-14 z-20 -mx-4 bg-[var(--header-bg)] px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-16">
             <div
               role="tablist"
               aria-label="Gee lists"
-              className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-[var(--mg-track)] p-1"
+              className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-[var(--track)] p-1"
             >
               <button
                 ref={outgoingTabRef}
@@ -551,8 +557,8 @@ export function HomeScreen({
                 onKeyDown={handleTabKeyDown}
                 className={`flex min-h-[48px] items-center justify-center rounded-xl px-2.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
                   activeTab === 'outgoing'
-                    ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] shadow-xs'
-                    : 'text-[var(--mg-muted)] hover:text-[var(--mg-ink)]'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'text-[var(--text-2)] hover:text-[var(--text)]'
                 }`}
               >
                 <span className="tabular-nums">
@@ -572,15 +578,15 @@ export function HomeScreen({
                 onKeyDown={handleTabKeyDown}
                 className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
                   activeTab === 'incoming'
-                    ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] shadow-xs'
-                    : 'text-[var(--mg-muted)] hover:text-[var(--mg-ink)]'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'text-[var(--text-2)] hover:text-[var(--text)]'
                 }`}
               >
                 <span>Reaching out to you</span>
                 {incomingActionCount > 0 ? (
                   <span
                     aria-label={`${incomingActionCount} needing action`}
-                    className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--mg-amber)] px-1.5 text-[11px] font-bold text-stone-950 tabular-nums"
+                    className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--orange)] px-1.5 text-[11px] font-bold text-[var(--on-orange)] tabular-nums"
                   >
                     {incomingActionCount}
                   </span>
@@ -596,11 +602,11 @@ export function HomeScreen({
               role="tabpanel"
               aria-labelledby="home-tab-outgoing"
               tabIndex={0}
-              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mg-focus)]"
+              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--link)]"
             >
               {displayOutgoing.length === 0 ? (
                 <Card>
-                  <p className="text-sm text-[var(--mg-muted)]">
+                  <p className="text-sm text-[var(--text-2)]">
                     No outgoing Gees assigned in this cycle right now.
                   </p>
                 </Card>
@@ -616,7 +622,7 @@ export function HomeScreen({
                         <div className="flex items-center gap-3.5">
                           <Avatar name={name} avatarUrl={gee.other_avatar_url} size="md" />
                           <div className="min-w-0 flex-1">
-                            <h3 className="truncate text-base font-bold text-[var(--mg-ink)]">{name}</h3>
+                            <h3 className="truncate text-base font-bold text-[var(--text)]">{name}</h3>
                             <div className="mt-1.5">
                               <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
                             </div>
@@ -648,11 +654,11 @@ export function HomeScreen({
               role="tabpanel"
               aria-labelledby="home-tab-incoming"
               tabIndex={0}
-              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mg-focus)]"
+              className="rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--link)]"
             >
               {displayIncoming.length === 0 ? (
                 <Card>
-                  <p className="text-sm text-[var(--mg-muted)]">
+                  <p className="text-sm text-[var(--text-2)]">
                     No one is assigned to reach out to you this cycle.
                   </p>
                 </Card>
@@ -673,7 +679,7 @@ export function HomeScreen({
                         <div className="flex items-center gap-3.5">
                           <Avatar name={name} avatarUrl={gee.other_avatar_url} size="md" />
                           <div className="min-w-0 flex-1">
-                            <h3 className="truncate text-base font-bold text-[var(--mg-ink)]">{name}</h3>
+                            <h3 className="truncate text-base font-bold text-[var(--text)]">{name}</h3>
                             <div className="mt-1.5">
                               <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
                             </div>

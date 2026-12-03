@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Check,
   Copy,
-  Flame,
   Info,
   LogOut,
   MessageCircle,
@@ -30,6 +29,7 @@ import {
   ErrorState,
   LoadingState,
   StatusChip,
+  StreakFlame,
   type StatusTone,
 } from '../components/UiPrimitives';
 import {
@@ -66,9 +66,9 @@ const VERIFICATION_METHODS: VerificationMethod[] = ['self', 'recipient', 'code']
 
 function getDashboardChipTone(label: string): StatusTone {
   const lower = label.toLowerCase();
-  if (lower.includes('all connected')) return 'teal';
-  if (lower.includes('in progress')) return 'amber';
-  return 'neutral';
+  if (lower.includes('all connected')) return 'connected';
+  if (lower.includes('in progress')) return 'in_progress';
+  return 'not_started';
 }
 
 function ProgressRing({percent}: {percent: number}) {
@@ -76,6 +76,7 @@ function ProgressRing({percent}: {percent: number}) {
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (clamped / 100) * circumference;
+  const fillStroke = clamped >= 100 ? 'var(--green)' : 'var(--blue-fill)';
 
   return (
     <div className="h-24 w-24 shrink-0">
@@ -93,7 +94,7 @@ function ProgressRing({percent}: {percent: number}) {
             cy="48"
             r={radius}
             fill="none"
-            stroke="var(--mg-ring-track)"
+            stroke="var(--track)"
             strokeWidth="8"
           />
           <circle
@@ -101,7 +102,7 @@ function ProgressRing({percent}: {percent: number}) {
             cy="48"
             r={radius}
             fill="none"
-            stroke="var(--mg-ring-fill)"
+            stroke={fillStroke}
             strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -114,7 +115,7 @@ function ProgressRing({percent}: {percent: number}) {
           y="48"
           textAnchor="middle"
           dominantBaseline="central"
-          fill="var(--mg-ink)"
+          fill="var(--text)"
           fontSize="18"
           fontWeight="700"
           className="tabular-nums"
@@ -523,7 +524,7 @@ export function CircleDetailScreen({
         <button
           type="button"
           onClick={() => navigate('/circles')}
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--mg-accent)] hover:text-[var(--mg-accent-hover)]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--link)] hover:opacity-80"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           All circles
@@ -531,8 +532,8 @@ export function CircleDetailScreen({
 
         {circle ? (
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--mg-ink)]">{circle.name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--mg-muted)]">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{circle.name}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-2)]">
               <span>{CIRCLE_TYPE_LABELS[circle.type]}</span>
               <span aria-hidden="true">·</span>
               <span>{CIRCLE_CYCLE_LABELS[circle.cycle]}</span>
@@ -550,7 +551,7 @@ export function CircleDetailScreen({
       {/* Segmented Tabs: My Gees | Circle | Settings (admin only) */}
       <div
         role="tablist"
-        className={`grid gap-1 rounded-2xl bg-[var(--mg-track)] p-1 ${
+        className={`grid gap-1 rounded-2xl bg-[var(--track)] p-1 ${
           isAdmin ? 'grid-cols-3' : 'grid-cols-2'
         }`}
       >
@@ -565,8 +566,8 @@ export function CircleDetailScreen({
               onClick={() => setTab(item.id)}
               className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] shadow-xs'
-                  : 'text-[var(--mg-muted)] hover:text-[var(--mg-ink)]'
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'text-[var(--text-2)] hover:text-[var(--text)]'
               }`}
             >
               {item.label}
@@ -584,14 +585,14 @@ export function CircleDetailScreen({
         <div className="space-y-5">
           <Card className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--mg-surface-amber)] text-[var(--mg-amber)]">
-                <Flame className="h-5 w-5" aria-hidden="true" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--orange-tint-bg)]">
+                <StreakFlame className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-[var(--mg-ink)] tabular-nums">
+                <p className="text-sm font-bold text-[var(--text)] tabular-nums">
                   {streak > 0 ? `${streak}-cycle Gee streak` : 'Your streak starts this cycle'}
                 </p>
-                <p className="text-xs text-[var(--mg-muted)]">
+                <p className="text-xs text-[var(--text-2)]">
                   {streak > 0
                     ? 'Keep showing up for your people.'
                     : 'Confirm a connection to begin.'}
@@ -640,8 +641,8 @@ export function CircleDetailScreen({
                   role="status"
                   className={`rounded-2xl px-4 py-3 text-xs font-medium ${
                     startCycleNotice.tone === 'success'
-                      ? 'border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] text-[var(--mg-accent)]'
-                      : 'border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] text-[var(--mg-ink)]'
+                      ? 'border border-[var(--green-tint-border)] bg-[var(--green-tint-bg)] text-[var(--green-text)]'
+                      : 'border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] text-[var(--text)]'
                   }`}
                 >
                   {startCycleNotice.text}
@@ -652,7 +653,7 @@ export function CircleDetailScreen({
             <div className="space-y-6">
               {currentOutgoing.length > 0 ? (
                 <section className="space-y-3">
-                  <h2 className="text-base font-bold text-[var(--mg-ink)]">Your Gees this cycle</h2>
+                  <h2 className="text-base font-bold text-[var(--text)]">Your Gees this cycle</h2>
                   <div className="grid gap-3 md:grid-cols-2">
                     {currentOutgoing.map((gee) => (
                       <GeeCard
@@ -668,7 +669,7 @@ export function CircleDetailScreen({
 
               {currentIncoming.length > 0 ? (
                 <section className="space-y-3">
-                  <h2 className="text-base font-bold text-[var(--mg-ink)]">People reaching out to you</h2>
+                  <h2 className="text-base font-bold text-[var(--text)]">People reaching out to you</h2>
                   <div className="grid gap-3 md:grid-cols-2">
                     {currentIncoming.map((gee) => (
                       <GeeCard
@@ -684,7 +685,7 @@ export function CircleDetailScreen({
 
               {pastGees.length > 0 ? (
                 <section className="space-y-3">
-                  <h2 className="text-sm font-semibold text-[var(--mg-muted)]">Previous cycles</h2>
+                  <h2 className="text-sm font-semibold text-[var(--text-2)]">Previous cycles</h2>
                   <div className="grid gap-3 md:grid-cols-2">
                     {pastGees.map((gee) => (
                       <GeeCard
@@ -736,11 +737,11 @@ export function CircleDetailScreen({
                 <Card className="space-y-5">
                   <div>
                     {formatCycleRange(dashboard.cycle_start, dashboard.cycle_end) ? (
-                      <p className="mb-1 text-xs font-medium text-[var(--mg-muted)] tabular-nums">
+                      <p className="mb-1 text-xs font-medium text-[var(--text-2)] tabular-nums">
                         {formatCycleRange(dashboard.cycle_start, dashboard.cycle_end)}
                       </p>
                     ) : null}
-                    <h2 className="text-xl font-bold leading-snug text-[var(--mg-ink)] tabular-nums">
+                    <h2 className="text-xl font-bold leading-snug text-[var(--text)] tabular-nums">
                       {everyoneFinished
                         ? 'Everyone has finished their Gees this cycle!'
                         : `${finishedMembers} of ${totalMembersWithGees} members have finished their Gees`}
@@ -751,7 +752,7 @@ export function CircleDetailScreen({
                     <ProgressRing percent={dashboard.percent} />
 
                     <div className="mt-3 flex items-center justify-center gap-1.5">
-                      <p className="text-sm font-semibold text-[var(--mg-ink)] tabular-nums">
+                      <p className="text-sm font-semibold text-[var(--text)] tabular-nums">
                         {dashboard.connected} of {dashboard.assigned} connections made
                       </p>
                       <button
@@ -760,14 +761,14 @@ export function CircleDetailScreen({
                         aria-expanded={showConnectionsInfo}
                         aria-controls="connections-explainer"
                         aria-label="How connections are counted"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--mg-accent)] transition-colors hover:bg-[var(--mg-surface-tint)]"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--link)] transition-colors hover:bg-[var(--blue-tint-bg)]"
                       >
                         <Info className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
 
                     {uniformAssigned !== null ? (
-                      <p className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--mg-muted)] tabular-nums">
+                      <p className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--text-2)] tabular-nums">
                         Each person reaches out to{' '}
                         {uniformAssigned === 1 ? '1 person' : `${uniformAssigned} people`}, so{' '}
                         {dashboard.members.length}{' '}
@@ -782,7 +783,7 @@ export function CircleDetailScreen({
                         id="connections-explainer"
                         role="region"
                         aria-label="How connections work"
-                        className="mt-3 w-full rounded-2xl border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] px-4 py-3 text-left text-xs leading-relaxed text-[var(--mg-ink)]"
+                        className="mt-3 w-full rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] px-4 py-3 text-left text-xs leading-relaxed text-[var(--text)]"
                       >
                         A Gee is one person you reach out to. Each Gee is one connection. If Ada
                         reaches out to Bola and Bola reaches out to Ada, that counts as two
@@ -793,10 +794,10 @@ export function CircleDetailScreen({
                 </Card>
 
                 <Card className="p-0 overflow-hidden">
-                  <div className="border-b border-[var(--mg-border)] px-5 py-4">
-                    <h3 className="text-sm font-bold text-[var(--mg-ink)]">This cycle</h3>
+                  <div className="border-b border-[var(--border)] px-5 py-4">
+                    <h3 className="text-sm font-bold text-[var(--text)]">This cycle</h3>
                   </div>
-                  <div className="divide-y divide-[var(--mg-border)]">
+                  <div className="divide-y divide-[var(--border)]">
                     {dashboard.members.map((m) => (
                       <div
                         key={m.user_id}
@@ -804,7 +805,7 @@ export function CircleDetailScreen({
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <Avatar name={m.name} avatarUrl={m.avatar_url} size="sm" />
-                          <span className="truncate text-sm font-semibold text-[var(--mg-ink)]">
+                          <span className="truncate text-sm font-semibold text-[var(--text)]">
                             {m.name || 'Circle member'}
                           </span>
                         </div>
@@ -815,7 +816,7 @@ export function CircleDetailScreen({
                               {m.label}
                             </StatusChip>
                           ) : null}
-                          <span className="text-xs font-semibold text-[var(--mg-muted)] tabular-nums whitespace-nowrap">
+                          <span className="text-xs font-semibold text-[var(--text-2)] tabular-nums whitespace-nowrap">
                             {m.connected} of {m.assigned} connected
                           </span>
                         </div>
@@ -829,16 +830,16 @@ export function CircleDetailScreen({
 
           {/* Members list: names and avatars only */}
           <Card className="p-0 overflow-hidden">
-            <div className="border-b border-[var(--mg-border)] px-5 py-4">
-              <h3 className="text-sm font-bold text-[var(--mg-ink)]">
+            <div className="border-b border-[var(--border)] px-5 py-4">
+              <h3 className="text-sm font-bold text-[var(--text)]">
                 Members ({members.length})
               </h3>
             </div>
-            <div className="divide-y divide-[var(--mg-border)]">
+            <div className="divide-y divide-[var(--border)]">
               {members.map((m) => (
                 <div key={m.user_id} className="flex min-h-[58px] items-center gap-3 px-5 py-2.5">
                   <Avatar name={m.name} avatarUrl={m.avatar_url} size="sm" />
-                  <span className="truncate text-sm font-semibold text-[var(--mg-ink)]">
+                  <span className="truncate text-sm font-semibold text-[var(--text)]">
                     {m.name || 'Circle member'}
                   </span>
                 </div>
@@ -850,8 +851,8 @@ export function CircleDetailScreen({
           <Card className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-bold text-[var(--mg-ink)]">Your participation</h3>
-                <p className="mt-0.5 text-xs text-[var(--mg-muted)]">
+                <h3 className="text-sm font-bold text-[var(--text)]">Your participation</h3>
+                <p className="mt-0.5 text-xs text-[var(--text-2)]">
                   {circle.my_status === 'active'
                     ? 'You are included in Gee pairings each cycle.'
                     : 'You are paused — take a break and resume anytime.'}
@@ -878,7 +879,7 @@ export function CircleDetailScreen({
               </Button>
             </div>
 
-            <div className="border-t border-[var(--mg-border)] pt-4">
+            <div className="border-t border-[var(--border)] pt-4">
               <Button
                 variant="secondary"
                 fullWidth
@@ -900,21 +901,21 @@ export function CircleDetailScreen({
       {!loading && !error && circle && isAdmin && tab === 'settings' ? (
         <div className="space-y-5">
           {/* Invite Section */}
-          <Card className="border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] space-y-4">
+          <Card className="border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] space-y-4">
             <div>
-              <h2 className="text-base font-bold text-[var(--mg-ink)]">Invite</h2>
-              <p className="mt-0.5 text-xs text-[var(--mg-muted)]">
+              <h2 className="text-base font-bold text-[var(--text)]">Invite</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-2)]">
                 Share this code or link so people can join {circle.name}.
               </p>
             </div>
 
             {inviteCode ? (
               <div className="space-y-3">
-                <div className="rounded-2xl border border-[var(--mg-border-teal)] bg-[var(--mg-surface)] px-4 py-4 text-center">
-                  <p className="font-mono text-2xl font-bold tracking-[0.25em] text-[var(--mg-ink)] tabular-nums">
+                <div className="rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--card)] px-4 py-4 text-center">
+                  <p className="font-mono text-2xl font-bold tracking-[0.25em] text-[var(--text)] tabular-nums">
                     {inviteCode}
                   </p>
-                  <p className="mt-1 break-all text-xs text-[var(--mg-muted)]">{inviteUrl}</p>
+                  <p className="mt-1 break-all text-xs text-[var(--text-2)]">{inviteUrl}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
@@ -926,14 +927,14 @@ export function CircleDetailScreen({
                     href={whatsappShareUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--mg-teal)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--mg-teal-hover)] whitespace-nowrap"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-hover)] whitespace-nowrap"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     Share on WhatsApp
                   </a>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--mg-border)] bg-[var(--mg-surface)] p-3.5 text-center">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 text-center">
                   <Button
                     variant="ghost"
                     fullWidth
@@ -944,26 +945,26 @@ export function CircleDetailScreen({
                     <RefreshCw className="h-4 w-4" aria-hidden="true" />
                     Make a new code
                   </Button>
-                  <p className="mt-1 text-[11px] text-[var(--mg-muted)]">
+                  <p className="mt-1 text-[11px] text-[var(--text-2)]">
                     The old code will stop working.
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-[var(--mg-muted)]">Loading invite code...</p>
+              <p className="text-xs text-[var(--text-2)]">Loading invite code...</p>
             )}
           </Card>
 
           {/* Start a cycle now */}
           <Card className="space-y-3">
             <div>
-              <h2 className="text-base font-bold text-[var(--mg-ink)]">Cycle control</h2>
-              <p className="mt-0.5 text-xs text-[var(--mg-muted)]">
+              <h2 className="text-base font-bold text-[var(--text)]">Cycle control</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-2)]">
                 Start a cycle immediately instead of waiting for the scheduled morning run.
               </p>
             </div>
             {cycleIsRunning ? (
-              <p className="rounded-2xl border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] px-3.5 py-3 text-xs leading-relaxed text-[var(--mg-ink)]">
+              <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-3 text-xs leading-relaxed text-[var(--text)]">
                 A cycle is running until {runningCycleUntilLabel}. The next cycle starts the
                 morning after it ends.
               </p>
@@ -984,8 +985,8 @@ export function CircleDetailScreen({
                 role="status"
                 className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold ${
                   startCycleNotice.tone === 'success'
-                    ? 'border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] text-[var(--mg-accent)]'
-                    : 'border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] text-[var(--mg-ink)]'
+                    ? 'border border-[var(--green-tint-border)] bg-[var(--green-tint-bg)] text-[var(--green-text)]'
+                    : 'border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] text-[var(--text)]'
                 }`}
               >
                 {startCycleNotice.text}
@@ -995,13 +996,13 @@ export function CircleDetailScreen({
 
           {/* Members Admin Controls */}
           <Card className="p-0 overflow-hidden">
-            <div className="border-b border-[var(--mg-border)] px-5 py-4">
-              <h2 className="text-base font-bold text-[var(--mg-ink)]">
+            <div className="border-b border-[var(--border)] px-5 py-4">
+              <h2 className="text-base font-bold text-[var(--text)]">
                 Members ({members.length})
               </h2>
             </div>
 
-            <div className="divide-y divide-[var(--mg-border)]">
+            <div className="divide-y divide-[var(--border)]">
               {members.map((member) => {
                 const isMe = member.user_id === user?.id;
                 const memberBusy =
@@ -1015,16 +1016,16 @@ export function CircleDetailScreen({
                       <div className="flex min-w-0 items-center gap-3">
                         <Avatar name={member.name} avatarUrl={member.avatar_url} size="sm" />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[var(--mg-ink)]">
+                          <p className="truncate text-sm font-semibold text-[var(--text)]">
                             {member.name || 'Circle member'}
                             {isMe ? ' (You)' : ''}
                           </p>
-                          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--mg-muted)]">
+                          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--text-2)]">
                             <span>{member.role === 'admin' ? 'Admin' : 'Member'}</span>
                             {member.status === 'paused' ? (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="font-semibold text-[var(--mg-amber-text)]">
+                                <span className="font-semibold text-[var(--orange-text)]">
                                   Paused
                                 </span>
                               </>
@@ -1049,7 +1050,7 @@ export function CircleDetailScreen({
                           className="min-h-[42px] px-3 text-xs"
                         >
                           <Shield
-                            className="h-3.5 w-3.5 text-[var(--mg-accent)]"
+                            className="h-3.5 w-3.5 text-[var(--link)]"
                             aria-hidden="true"
                           />
                           {member.role === 'admin' ? 'Make member' : 'Make admin'}
@@ -1070,7 +1071,7 @@ export function CircleDetailScreen({
                           {member.status === 'active' ? (
                             <>
                               <PauseCircle
-                                className="h-3.5 w-3.5 text-[var(--mg-amber-text)]"
+                                className="h-3.5 w-3.5 text-[var(--orange-text)]"
                                 aria-hidden="true"
                               />
                               Pause
@@ -1078,7 +1079,7 @@ export function CircleDetailScreen({
                           ) : (
                             <>
                               <PlayCircle
-                                className="h-3.5 w-3.5 text-[var(--mg-accent)]"
+                                className="h-3.5 w-3.5 text-[var(--green-text)]"
                                 aria-hidden="true"
                               />
                               Resume
@@ -1093,7 +1094,7 @@ export function CircleDetailScreen({
                             setRemoveError(null);
                             setConfirmRemoveMember(member);
                           }}
-                          className="min-h-[42px] border border-[var(--mg-border-strong)] px-3 text-xs text-[var(--mg-ink)]"
+                          className="min-h-[42px] border border-[var(--border-strong)] px-3 text-xs text-[var(--text)]"
                         >
                           <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
                           Remove
@@ -1110,8 +1111,8 @@ export function CircleDetailScreen({
           <Card>
             <form onSubmit={handleSaveSettings} className="space-y-4">
               <div>
-                <h2 className="text-base font-bold text-[var(--mg-ink)]">Circle settings</h2>
-                <p className="mt-1 rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-3.5 py-2.5 text-xs font-medium text-[var(--mg-ink)]">
+                <h2 className="text-base font-bold text-[var(--text)]">Circle settings</h2>
+                <p className="mt-1 rounded-2xl border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]">
                   Change how Gees are confirmed between cycles, not in the middle of one.
                 </p>
               </div>
@@ -1119,7 +1120,7 @@ export function CircleDetailScreen({
               <div>
                 <label
                   htmlFor="edit-circle-name"
-                  className="block text-xs font-semibold text-[var(--mg-ink)]"
+                  className="block text-xs font-semibold text-[var(--text)]"
                 >
                   Circle name
                 </label>
@@ -1129,12 +1130,12 @@ export function CircleDetailScreen({
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="mt-1 min-h-[48px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-sm text-[var(--mg-ink)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
+                  className="mt-1 min-h-[48px] w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 text-sm text-[var(--text)] focus:border-[var(--link)] focus:bg-[var(--card)] focus:outline-none"
                 />
               </div>
 
               <div>
-                <span className="block text-xs font-semibold text-[var(--mg-ink)]">Type</span>
+                <span className="block text-xs font-semibold text-[var(--text)]">Type</span>
                 <div className="mt-1.5 grid grid-cols-3 gap-2">
                   {CIRCLE_TYPES.map((t) => (
                     <button
@@ -1143,8 +1144,8 @@ export function CircleDetailScreen({
                       onClick={() => setEditType(t)}
                       className={`min-h-[44px] rounded-2xl px-2 text-xs font-semibold transition-colors ${
                         editType === t
-                          ? 'bg-[var(--mg-teal)] text-white'
-                          : 'border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
+                          ? 'bg-[var(--primary)] text-white'
+                          : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
                       }`}
                     >
                       {CIRCLE_TYPE_LABELS[t]}
@@ -1154,7 +1155,7 @@ export function CircleDetailScreen({
               </div>
 
               <div>
-                <span className="block text-xs font-semibold text-[var(--mg-ink)]">Cycle</span>
+                <span className="block text-xs font-semibold text-[var(--text)]">Cycle</span>
                 <div className="mt-1.5 grid grid-cols-3 gap-2">
                   {CIRCLE_CYCLES.map((c) => (
                     <button
@@ -1163,8 +1164,8 @@ export function CircleDetailScreen({
                       onClick={() => setEditCycle(c)}
                       className={`min-h-[44px] rounded-2xl px-2 text-xs font-semibold transition-colors ${
                         editCycle === c
-                          ? 'bg-[var(--mg-teal)] text-white'
-                          : 'border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
+                          ? 'bg-[var(--primary)] text-white'
+                          : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
                       }`}
                     >
                       {CIRCLE_CYCLE_LABELS[c]}
@@ -1174,7 +1175,7 @@ export function CircleDetailScreen({
               </div>
 
               <div>
-                <span className="block text-xs font-semibold text-[var(--mg-ink)]">Gees per cycle</span>
+                <span className="block text-xs font-semibold text-[var(--text)]">Gees per cycle</span>
                 <div className="mt-1.5 grid grid-cols-4 gap-2">
                   {[1, 2, 3, 4].map((n) => {
                     const disabledChoice = n > maxSettingsGeesPerCycle;
@@ -1187,8 +1188,8 @@ export function CircleDetailScreen({
                         onClick={() => setEditGeesPerCycle(n)}
                         className={`min-h-[44px] rounded-2xl text-sm font-bold tabular-nums transition-colors ${
                           active
-                            ? 'bg-[var(--mg-teal)] text-white'
-                            : 'border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
+                            ? 'bg-[var(--primary)] text-white'
+                            : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
                         } disabled:cursor-not-allowed disabled:opacity-40`}
                       >
                         {n}
@@ -1196,7 +1197,7 @@ export function CircleDetailScreen({
                     );
                   })}
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[var(--mg-muted)]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-2)]">
                   Each person reaches out to this many different people each cycle.{' '}
                   {settingsMemberCount >= 2 ? (
                     <>
@@ -1220,7 +1221,7 @@ export function CircleDetailScreen({
               </div>
 
               <div>
-                <span className="block text-xs font-semibold text-[var(--mg-ink)]">
+                <span className="block text-xs font-semibold text-[var(--text)]">
                   Accepted ways to connect
                 </span>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -1233,8 +1234,8 @@ export function CircleDetailScreen({
                         onClick={() => toggleEditAcceptedType(item)}
                         className={`min-h-[44px] rounded-2xl px-3 text-xs font-semibold transition-colors ${
                           active
-                            ? 'border border-[var(--mg-accent)] bg-[var(--mg-surface-tint)] text-[var(--mg-ink)]'
-                            : 'border border-[var(--mg-border)] bg-[var(--mg-surface)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)]'
+                            ? 'border border-[var(--link)] bg-[var(--blue-tint-bg)] text-[var(--text)]'
+                            : 'border border-[var(--border)] bg-[var(--card)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)]'
                         }`}
                       >
                         {INTERACTION_TYPE_LABELS[item]}
@@ -1245,7 +1246,7 @@ export function CircleDetailScreen({
               </div>
 
               <div>
-                <span className="block text-xs font-semibold text-[var(--mg-ink)]">
+                <span className="block text-xs font-semibold text-[var(--text)]">
                   Verification method
                 </span>
                 <div className="mt-1.5 space-y-2">
@@ -1256,11 +1257,11 @@ export function CircleDetailScreen({
                       onClick={() => setEditVerification(method)}
                       className={`w-full rounded-2xl border p-3 text-left transition-colors ${
                         editVerification === method
-                          ? 'border-[var(--mg-accent)] bg-[var(--mg-surface-tint)]'
-                          : 'border-[var(--mg-border)] bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-elevated)]'
+                          ? 'border-[var(--link)] bg-[var(--blue-tint-bg)]'
+                          : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--surface-elevated)]'
                       }`}
                     >
-                      <p className="text-xs font-semibold text-[var(--mg-ink)]">
+                      <p className="text-xs font-semibold text-[var(--text)]">
                         {VERIFICATION_DESCRIPTIONS[method]}
                       </p>
                     </button>
@@ -1328,10 +1329,10 @@ export function CircleDetailScreen({
             {removeError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-3.5 py-2.5 text-xs font-medium text-[var(--mg-ink)]"
+                className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]"
               >
                 <AlertCircle
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--mg-amber-text)]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
                   aria-hidden="true"
                 />
                 <span>{removeError}</span>
@@ -1379,10 +1380,10 @@ export function CircleDetailScreen({
           {leaveError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-3.5 py-3 text-xs font-medium text-[var(--mg-ink)]"
+              className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-3 text-xs font-medium text-[var(--text)]"
             >
               <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--mg-amber-text)]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
                 aria-hidden="true"
               />
               <span>{leaveError}</span>

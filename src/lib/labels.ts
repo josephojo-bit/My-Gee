@@ -80,19 +80,19 @@ export function formatCycleEndsLabel(endIso: string): string {
 
 export function getFriendlyGeeStatus(status: GeeStatus): {
   label: string;
-  tone: 'teal' | 'amber' | 'neutral';
+  tone: 'not_started' | 'in_progress' | 'waiting' | 'connected' | 'missed';
 } {
   switch (status) {
     case 'assigned':
-      return {label: 'Not started', tone: 'neutral'};
+      return {label: 'Not started', tone: 'not_started'};
     case 'in_progress':
-      return {label: 'In progress', tone: 'amber'};
+      return {label: 'In progress', tone: 'in_progress'};
     case 'pending_confirmation':
-      return {label: 'Waiting for confirmation', tone: 'amber'};
+      return {label: 'Waiting for confirmation', tone: 'waiting'};
     case 'confirmed':
-      return {label: 'Connected', tone: 'teal'};
+      return {label: 'Connected', tone: 'connected'};
     case 'missed':
-      return {label: 'This one slipped by, no worries', tone: 'neutral'};
+      return {label: 'This one slipped by, no worries', tone: 'missed'};
   }
 }
 

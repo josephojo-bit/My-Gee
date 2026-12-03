@@ -36,21 +36,21 @@ import type {MyCircle} from './types/mygee';
 
 function SetupMissingNotice() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4 py-8">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4 py-8">
       <Card className="w-full max-w-md p-6 text-center">
         <BrandMark className="mx-auto w-14 h-auto" />
-        <h1 className="mt-4 text-xl font-bold text-[var(--mg-ink)]">Connect Supabase to start</h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--mg-muted)]">
+        <h1 className="mt-4 text-xl font-bold text-[var(--text)]">Connect Supabase to start</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--text-2)]">
           Set{' '}
-          <code className="rounded bg-[var(--mg-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--mg-ink)]">
+          <code className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--text)]">
             VITE_SUPABASE_URL
           </code>{' '}
           and{' '}
-          <code className="rounded bg-[var(--mg-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--mg-ink)]">
+          <code className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--text)]">
             VITE_SUPABASE_ANON_KEY
           </code>{' '}
           (or fill in{' '}
-          <code className="rounded bg-[var(--mg-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--mg-ink)]">
+          <code className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--text)]">
             src/supabaseConfig.ts
           </code>
           ).
@@ -133,7 +133,7 @@ function MyGeeRoutes() {
   // Loading state while session is being checked
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
         <div className="w-full max-w-sm">
           <LoadingState message="Checking your session..." />
         </div>
@@ -154,7 +154,7 @@ function MyGeeRoutes() {
   // Loading state while profile completeness is checked
   if (profileLoading && !isProfileComplete) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
         <div className="w-full max-w-sm">
           <LoadingState message="Loading your profile..." />
         </div>
@@ -164,7 +164,7 @@ function MyGeeRoutes() {
 
   if (profileError && !isProfileComplete) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
         <div className="w-full max-w-sm">
           <ErrorState message={profileError} onRetry={refreshProfile} />
         </div>

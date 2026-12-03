@@ -106,7 +106,7 @@ export function RecipientCodeScreen({circles}: {circles: MyCircle[]}) {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--mg-accent)] hover:text-[var(--mg-accent-hover)]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--link)] hover:opacity-80"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Home
@@ -146,7 +146,7 @@ export function RecipientCodeScreen({circles}: {circles: MyCircle[]}) {
       <button
         type="button"
         onClick={() => navigate('/')}
-        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--mg-accent)] hover:text-[var(--mg-accent-hover)]"
+        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--link)] hover:opacity-80"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Home
@@ -156,18 +156,18 @@ export function RecipientCodeScreen({circles}: {circles: MyCircle[]}) {
         <div className="flex justify-center">
           <Avatar name={otherName} avatarUrl={gee.other_avatar_url} size="lg" />
         </div>
-        <h1 className="mt-4 text-xl font-bold text-[var(--mg-ink)]">
+        <h1 className="mt-4 text-xl font-bold text-[var(--text)]">
           Your Gee Code for {otherName}
         </h1>
-        <p className="mt-1 text-xs font-medium text-[var(--mg-muted)]">{circle.name}</p>
+        <p className="mt-1 text-xs font-medium text-[var(--text-2)]">{circle.name}</p>
 
         {codeData ? (
           <div className="mt-6 space-y-4">
-            <div className="rounded-3xl border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] px-4 py-6">
-              <p className="font-mono text-5xl font-bold tracking-[0.28em] text-[var(--mg-ink)] tabular-nums">
+            <div className="rounded-3xl border border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] px-4 py-6">
+              <p className="font-mono text-5xl font-bold tracking-[0.28em] text-[var(--text)] tabular-nums">
                 {codeData.code}
               </p>
-              <p className="mt-3 text-xs font-semibold text-[var(--mg-amber-text)] tabular-nums">
+              <p className="mt-3 text-xs font-semibold text-[var(--orange-text)] tabular-nums">
                 {secondsLeft > 0
                   ? `Expires in ${countdownText}`
                   : 'This code has expired — get a new code'}
@@ -201,10 +201,10 @@ export function RecipientCodeScreen({circles}: {circles: MyCircle[]}) {
         )}
 
         {codeError ? (
-          <p className="mt-3 text-xs font-medium text-[var(--mg-amber-text)]">{codeError}</p>
+          <p className="mt-3 text-xs font-medium text-[var(--error-text)]">{codeError}</p>
         ) : null}
 
-        <p className="mt-5 text-xs leading-relaxed text-[var(--mg-muted)]">
+        <p className="mt-5 text-xs leading-relaxed text-[var(--text-2)]">
           Only share this code once you have really connected.
         </p>
       </Card>

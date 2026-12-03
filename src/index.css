@@ -3,97 +3,148 @@
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --color-brand-teal: #0F766E;
-  --color-brand-teal-hover: #115E59;
-  --color-brand-amber: #F59E0B;
-  --color-brand-canvas: #F8F7F4;
-  --color-brand-surface: #FFFFFF;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-primary: var(--primary);
+  --color-link: var(--link);
+  --color-blue-fill: var(--blue-fill);
+  --color-track: var(--track);
+  --color-green: var(--green);
+  --color-green-solid: var(--green-solid);
+  --color-green-text: var(--green-text);
+  --color-orange: var(--orange);
+  --color-orange-text: var(--orange-text);
+  --color-yellow: var(--yellow);
 }
 
 :root {
   color-scheme: light;
-  --mg-teal: #0F766E;
-  --mg-teal-hover: #115E59;
-  --mg-accent: #0F766E;
-  --mg-accent-hover: #134E4A;
-  --mg-amber: #F59E0B;
-  --mg-amber-text: #92400E;
-  --mg-bg: #F8F7F4;
-  --mg-surface: #FFFFFF;
-  --mg-surface-subtle: #F5F5F4;
-  --mg-surface-elevated: #FAFAF9;
-  --mg-surface-tint: rgba(240, 253, 250, 0.78);
-  --mg-surface-amber: rgba(255, 251, 235, 0.85);
-  --mg-track: rgba(231, 229, 228, 0.75);
-  --mg-ink: #1C1917;
-  --mg-muted: #57534E;
-  --mg-subtle: #78716C;
-  --mg-border: #E7E5E4;
-  --mg-border-strong: #D6D3D1;
-  --mg-border-teal: #99F6E4;
-  --mg-border-amber: #FCD34D;
-  --mg-header-bg: rgba(248, 247, 244, 0.92);
-  --mg-nav-bg: rgba(255, 255, 255, 0.95);
-  --mg-focus: #0F766E;
-  --mg-skeleton: #E7E5E4;
-  --mg-skeleton-soft: #F5F5F4;
-  --mg-ring-track: #E7E5E4;
-  --mg-ring-fill: #0F766E;
-  --mg-illus-teal-bg: #CCFBF1;
-  --mg-illus-amber-bg: #FEF3C7;
-  --mg-illus-ink: #FAF8F5;
-  --mg-tap-min: 48px;
+  --bg: #F6F8FC;
+  --card: #FFFFFF;
+  --border: #D9E2EF;
+  --text: #0E1A2B;
+  --text-2: #4B5D75;
+  --primary: #0065EB;
+  --primary-hover: #0055C7;
+  --link: #0A57C9;
+  --blue-fill: #0065EB;
+  --track: #DCE5F2;
+  --green: #1E8F36;
+  --green-solid: #17803A;
+  --green-solid-hover: #136B30;
+  --green-text: #0F5C27;
+  --orange: #E56500;
+  --orange-text: #9A4A00;
+  --yellow: #FDD302;
+
+  --surface-subtle: #EEF3FA;
+  --surface-elevated: #F2F6FC;
+  --border-strong: #C2D0E3;
+  --header-bg: rgba(246, 248, 252, 0.94);
+  --nav-bg: rgba(255, 255, 255, 0.96);
+  --skeleton: #DCE5F2;
+  --skeleton-soft: #E9EFF8;
+
+  --blue-tint-bg: #EBF2FF;
+  --blue-tint-border: #BDD5FF;
+  --green-tint-bg: #E9F8EC;
+  --green-tint-border: #B7E5C0;
+  --orange-tint-bg: #FFF3E5;
+  --orange-tint-border: #F5CFA6;
+  --on-orange: #0E1A2B;
+
+  --error-bg: #FEF2F2;
+  --error-border: #F7C6C6;
+  --error-text: #992626;
+  --error-icon-bg: #FCE4E4;
+
+  --chip-not-started-bg: #E9EEF6;
+  --chip-not-started-text: #34465F;
+  --chip-in-progress-bg: #E1EDFF;
+  --chip-in-progress-text: #0A4BB0;
+  --chip-waiting-bg: #FFF1CC;
+  --chip-waiting-text: #7A4B00;
+  --chip-connected-bg: #DDF5E1;
+  --chip-connected-text: #0F5C27;
+  --chip-missed-bg: #ECE9F5;
+  --chip-missed-text: #4A3F73;
+
+  --scrim: rgba(9, 17, 31, 0.62);
 }
 
-html.dark {
+.dark {
   color-scheme: dark;
-  --mg-teal: #0F766E;
-  --mg-teal-hover: #115E59;
-  --mg-accent: #5EEAD4;
-  --mg-accent-hover: #99F6E4;
-  --mg-amber: #FBBF24;
-  --mg-amber-text: #FCD34D;
-  --mg-bg: #0B1514;
-  --mg-surface: #132422;
-  --mg-surface-subtle: #0E1C1A;
-  --mg-surface-elevated: #1B3330;
-  --mg-surface-tint: rgba(20, 83, 77, 0.36);
-  --mg-surface-amber: rgba(146, 64, 14, 0.24);
-  --mg-track: #0E1C1A;
-  --mg-ink: #E8F1F0;
-  --mg-muted: #9DB5B2;
-  --mg-subtle: #89A5A2;
-  --mg-border: #24403D;
-  --mg-border-strong: #2F534F;
-  --mg-border-teal: #1E5C54;
-  --mg-border-amber: #8C6214;
-  --mg-header-bg: rgba(11, 21, 20, 0.92);
-  --mg-nav-bg: rgba(19, 36, 34, 0.95);
-  --mg-focus: #5EEAD4;
-  --mg-skeleton: #1D3633;
-  --mg-skeleton-soft: #162B28;
-  --mg-ring-track: #24403D;
-  --mg-ring-fill: #5EEAD4;
-  --mg-illus-teal-bg: #163B37;
-  --mg-illus-amber-bg: #322510;
-  --mg-illus-ink: #E8F1F0;
+  --bg: #09111F;
+  --card: #101B2E;
+  --border: #223454;
+  --text: #EAF1FB;
+  --text-2: #A3B5CE;
+  --primary: #0065EB;
+  --primary-hover: #1474F5;
+  --link: #6CB0FF;
+  --blue-fill: #3D8BFF;
+  --track: #223454;
+  --green: #3FC24C;
+  --green-solid: #17803A;
+  --green-solid-hover: #1D9445;
+  --green-text: #7BE08C;
+  --orange: #FF9A1F;
+  --orange-text: #FFB454;
+  --yellow: #FDD302;
+
+  --surface-subtle: #0D1626;
+  --surface-elevated: #16243B;
+  --border-strong: #2E446B;
+  --header-bg: rgba(9, 17, 31, 0.94);
+  --nav-bg: rgba(16, 27, 46, 0.96);
+  --skeleton: #1B2B45;
+  --skeleton-soft: #142136;
+
+  --blue-tint-bg: #12233F;
+  --blue-tint-border: #25477A;
+  --green-tint-bg: #0F2D19;
+  --green-tint-border: #1F5E33;
+  --orange-tint-bg: #2E1D07;
+  --orange-tint-border: #6E4410;
+  --on-orange: #09111F;
+
+  --error-bg: #2C1217;
+  --error-border: #6B2832;
+  --error-text: #F8A5A5;
+  --error-icon-bg: #451A22;
+
+  --chip-not-started-bg: #1B2A43;
+  --chip-not-started-text: #C9D6EA;
+  --chip-in-progress-bg: #12294F;
+  --chip-in-progress-text: #9CC4FF;
+  --chip-waiting-bg: #3A2B07;
+  --chip-waiting-text: #FFD866;
+  --chip-connected-bg: #0F3A1D;
+  --chip-connected-text: #7BE08C;
+  --chip-missed-bg: #2A2347;
+  --chip-missed-text: #CFC6F2;
+
+  --scrim: rgba(9, 17, 31, 0.72);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: var(--mg-bg);
-    color: var(--mg-ink);
+    background-color: var(--bg);
+    color: var(--text);
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    background-color: var(--mg-bg);
-    color: var(--mg-ink);
+    background-color: var(--bg);
+    color: var(--text);
   }
 
   :focus-visible {
-    outline: 2px solid var(--mg-focus);
+    outline: 2px solid var(--link);
     outline-offset: 2px;
   }
 }

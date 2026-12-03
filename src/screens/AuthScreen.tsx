@@ -28,30 +28,30 @@ function SlideIllustration({index}: {index: number}) {
   if (index === 0) {
     return (
       <svg viewBox="0 0 180 120" className="mx-auto h-28 w-44" fill="none" aria-hidden="true">
-        <circle cx="90" cy="60" r="46" fill="var(--mg-illus-teal-bg)" />
-        <circle cx="66" cy="58" r="22" fill="var(--mg-teal)" />
-        <circle cx="114" cy="58" r="22" fill="var(--mg-amber)" />
-        <circle cx="90" cy="58" r="10" fill="var(--mg-illus-ink)" />
+        <circle cx="90" cy="60" r="46" fill="var(--blue-tint-bg)" />
+        <circle cx="64" cy="58" r="21" fill="var(--blue-fill)" />
+        <circle cx="116" cy="58" r="21" fill="var(--green)" />
+        <circle cx="90" cy="70" r="14" fill="var(--orange)" />
+        <circle cx="90" cy="56" r="8" fill="var(--yellow)" />
       </svg>
     );
   }
   if (index === 1) {
     return (
       <svg viewBox="0 0 180 120" className="mx-auto h-28 w-44" fill="none" aria-hidden="true">
-        <rect x="24" y="22" width="132" height="76" rx="22" fill="var(--mg-illus-amber-bg)" />
-        <circle cx="62" cy="60" r="18" fill="var(--mg-teal)" />
+        <rect x="24" y="22" width="132" height="76" rx="22" fill="var(--orange-tint-bg)" />
+        <circle cx="62" cy="60" r="18" fill="var(--blue-fill)" />
         <circle
           cx="118"
           cy="60"
           r="18"
-          fill="var(--mg-accent)"
-          fillOpacity="0.22"
-          stroke="var(--mg-accent)"
+          fill="var(--green-tint-bg)"
+          stroke="var(--green)"
           strokeWidth="3"
         />
         <path
           d="M84 60H96M92 55L97 60L92 65"
-          stroke="var(--mg-amber-text)"
+          stroke="var(--orange-text)"
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -61,8 +61,8 @@ function SlideIllustration({index}: {index: number}) {
   }
   return (
     <svg viewBox="0 0 180 120" className="mx-auto h-28 w-44" fill="none" aria-hidden="true">
-      <rect x="28" y="20" width="124" height="80" rx="24" fill="var(--mg-illus-teal-bg)" />
-      <circle cx="90" cy="60" r="26" fill="var(--mg-teal)" />
+      <rect x="28" y="20" width="124" height="80" rx="24" fill="var(--green-tint-bg)" />
+      <circle cx="90" cy="60" r="26" fill="var(--green)" />
       <path
         d="M78 60L86 68L103 51"
         stroke="#FFFFFF"
@@ -70,7 +70,7 @@ function SlideIllustration({index}: {index: number}) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="136" cy="36" r="12" fill="var(--mg-amber)" />
+      <circle cx="136" cy="36" r="12" fill="var(--yellow)" />
     </svg>
   );
 }
@@ -195,19 +195,19 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--mg-bg)] px-4 py-8">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] px-4 py-8">
       <div className="w-full max-w-md space-y-5">
         <div className="flex flex-col items-center text-center">
           <BrandMark className={step === 'slides' ? 'w-40 h-auto' : 'w-16 h-auto'} />
-          <span className="mt-3 text-lg font-bold tracking-tight text-[var(--mg-ink)]">My Gee</span>
+          <span className="mt-3 text-lg font-bold tracking-tight text-[var(--text)]">My Gee</span>
         </div>
 
         {pendingInviteCode ? (
-          <div className="rounded-3xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-5 py-3.5 text-center">
-            <p className="text-xs font-semibold text-[var(--mg-amber-text)]">Circle invite waiting</p>
-            <p className="mt-0.5 text-sm text-[var(--mg-ink)]">
+          <div className="rounded-3xl border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] px-5 py-3.5 text-center">
+            <p className="text-xs font-semibold text-[var(--orange-text)]">Circle invite waiting</p>
+            <p className="mt-0.5 text-sm text-[var(--text)]">
               Continue to join with code{' '}
-              <span className="font-mono font-bold tracking-wider text-[var(--mg-ink)]">
+              <span className="font-mono font-bold tracking-wider text-[var(--text)]">
                 {pendingInviteCode}
               </span>
             </p>
@@ -232,10 +232,10 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                     className="w-full shrink-0 px-6 pb-6 pt-8 text-center"
                   >
                     <SlideIllustration index={idx} />
-                    <h1 className="mt-6 text-xl font-bold leading-snug text-[var(--mg-ink)] text-balance">
+                    <h1 className="mt-6 text-xl font-bold leading-snug text-[var(--text)] text-balance">
                       {slide.headline}
                     </h1>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--mg-muted)]">
+                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-2)]">
                       {slide.caption}
                     </p>
                   </div>
@@ -243,12 +243,12 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
               </div>
 
               {/* Slide Progress Dots & Next/Prev Controls */}
-              <div className="flex items-center justify-between border-t border-[var(--mg-border)] px-5 py-3">
+              <div className="flex items-center justify-between border-t border-[var(--border)] px-5 py-3">
                 <button
                   type="button"
                   onClick={() => setSlideIndex((prev) => Math.max(0, prev - 1))}
                   disabled={slideIndex === 0}
-                  className="min-h-[44px] px-2 text-xs font-semibold text-[var(--mg-muted)] hover:text-[var(--mg-ink)] disabled:opacity-35"
+                  className="min-h-[44px] px-2 text-xs font-semibold text-[var(--text-2)] hover:text-[var(--text)] disabled:opacity-35"
                 >
                   Back
                 </button>
@@ -266,8 +266,8 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                         onClick={() => setSlideIndex(idx)}
                         className={`h-2.5 rounded-full transition-all ${
                           active
-                            ? 'w-7 bg-[var(--mg-accent)]'
-                            : 'w-2.5 bg-[var(--mg-border-strong)] hover:bg-[var(--mg-subtle)]'
+                            ? 'w-7 bg-[var(--primary)]'
+                            : 'w-2.5 bg-[var(--border-strong)] hover:bg-[var(--text-2)]'
                         }`}
                       />
                     );
@@ -281,7 +281,7 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                       ? setSlideIndex((prev) => prev + 1)
                       : openAuth('signup')
                   }
-                  className="min-h-[44px] px-2 text-xs font-semibold text-[var(--mg-accent)] hover:text-[var(--mg-accent-hover)]"
+                  className="min-h-[44px] px-2 text-xs font-semibold text-[var(--link)] hover:opacity-80"
                 >
                   {slideIndex < WELCOME_SLIDES.length - 1 ? 'Next' : 'Start'}
                 </button>
@@ -308,7 +308,7 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
             <button
               type="button"
               onClick={() => setStep('slides')}
-              className="mb-4 inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[var(--mg-muted)] hover:text-[var(--mg-ink)]"
+              className="mb-4 inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[var(--text-2)] hover:text-[var(--text)]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
@@ -344,15 +344,15 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                   {googleLoading ? 'Connecting to Google...' : 'Continue with Google'}
                 </Button>
 
-                <div className="my-5 flex items-center gap-3 text-xs text-[var(--mg-subtle)]">
-                  <span className="h-px flex-1 bg-[var(--mg-border)]" />
+                <div className="my-5 flex items-center gap-3 text-xs text-[var(--text-2)]">
+                  <span className="h-px flex-1 bg-[var(--border)]" />
                   <span>or with email</span>
-                  <span className="h-px flex-1 bg-[var(--mg-border)]" />
+                  <span className="h-px flex-1 bg-[var(--border)]" />
                 </div>
               </>
             ) : null}
 
-            <div className="mb-5 grid grid-cols-2 rounded-2xl bg-[var(--mg-track)] p-1">
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-[var(--track)] p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -361,8 +361,8 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                 }}
                 className={`min-h-[44px] rounded-xl text-xs font-semibold transition-colors ${
                   mode === 'signin'
-                    ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] shadow-xs'
-                    : 'text-[var(--mg-muted)] hover:text-[var(--mg-ink)]'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'text-[var(--text-2)] hover:text-[var(--text)]'
                 }`}
               >
                 Sign in
@@ -375,8 +375,8 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                 }}
                 className={`min-h-[44px] rounded-xl text-xs font-semibold transition-colors ${
                   mode === 'signup'
-                    ? 'bg-[var(--mg-surface)] text-[var(--mg-ink)] shadow-xs'
-                    : 'text-[var(--mg-muted)] hover:text-[var(--mg-ink)]'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'text-[var(--text-2)] hover:text-[var(--text)]'
                 }`}
               >
                 Create account
@@ -384,15 +384,15 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
             </div>
 
             {confirmationNotice ? (
-              <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-[var(--mg-border-teal)] bg-[var(--mg-surface-tint)] p-3.5 text-xs leading-relaxed text-[var(--mg-ink)]">
-                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[var(--mg-accent)]" aria-hidden="true" />
+              <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] p-3.5 text-xs leading-relaxed text-[var(--text)]">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[var(--link)]" aria-hidden="true" />
                 <p>{confirmationNotice}</p>
               </div>
             ) : null}
 
             <form onSubmit={handleEmailSubmit} className="space-y-3.5">
               <div>
-                <label htmlFor="auth-email" className="block text-xs font-semibold text-[var(--mg-ink)]">
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-[var(--text)]">
                   Email address
                 </label>
                 <input
@@ -403,14 +403,14 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1 min-h-[48px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-sm text-[var(--mg-ink)] placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
+                  className="mt-1 min-h-[48px] w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 text-sm text-[var(--text)] placeholder:text-[var(--text-2)]/70 focus:border-[var(--link)] focus:bg-[var(--card)] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="auth-password"
-                  className="block text-xs font-semibold text-[var(--mg-ink)]"
+                  className="block text-xs font-semibold text-[var(--text)]"
                 >
                   Password
                 </label>
@@ -424,13 +424,13 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
-                    className="min-h-[48px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] pl-4 pr-12 text-sm text-[var(--mg-ink)] placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
+                    className="min-h-[48px] w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] pl-4 pr-12 text-sm text-[var(--text)] placeholder:text-[var(--text-2)]/70 focus:border-[var(--link)] focus:bg-[var(--card)] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1 top-1 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[var(--mg-muted)] hover:text-[var(--mg-ink)]"
+                    className="absolute right-1 top-1 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[var(--text-2)] hover:text-[var(--text)]"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />

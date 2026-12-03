@@ -15,7 +15,7 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0F766E" />
+    <meta name="theme-color" content="#F6F8FC" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -45,13 +45,13 @@
           document.documentElement.classList.toggle('dark', isDark);
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
-            meta.setAttribute('content', isDark ? '#0B1514' : '#0F766E');
+            meta.setAttribute('content', isDark ? '#09111F' : '#F6F8FC');
           }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-[var(--mg-bg)] text-[var(--mg-ink)] antialiased selection:bg-teal-700/20 selection:text-[var(--mg-ink)]">
+  <body class="bg-[var(--bg)] text-[var(--text)] antialiased selection:bg-[var(--primary)]/20 selection:text-[var(--text)]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

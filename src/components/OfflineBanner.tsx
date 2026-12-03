@@ -25,10 +25,10 @@ export function OfflineBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="sticky top-0 z-50 flex items-center justify-center gap-2 border-b border-[var(--mg-border-amber)] bg-[#FFFBEB] px-4 py-2.5 text-center text-xs font-semibold text-stone-900 dark:bg-[#2F230D] dark:text-[#FEF3C7]"
+      className="sticky top-0 z-50 flex items-center justify-center gap-2 border-b border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] px-4 py-2.5 text-center text-xs font-semibold text-[var(--text)]"
     >
       <WifiOff
-        className="h-4 w-4 shrink-0 text-amber-800 dark:text-[#FBBF24]"
+        className="h-4 w-4 shrink-0 text-[var(--orange-text)]"
         aria-hidden="true"
       />
       <span>You&apos;re offline. Reconnect to see your Gees.</span>

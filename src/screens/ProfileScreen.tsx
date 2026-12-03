@@ -153,10 +153,10 @@ export function ProfileScreen({
       <form onSubmit={handleSave} className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[var(--mg-ink)]">
+            <h2 className="text-base font-bold text-[var(--text)]">
               {onboardingMode ? 'Set up your profile' : 'Edit profile'}
             </h2>
-            <p className="mt-0.5 text-sm text-[var(--mg-muted)]">
+            <p className="mt-0.5 text-sm text-[var(--text-2)]">
               {onboardingMode
                 ? 'So the people in your Circle know who you are and how to reach you.'
                 : 'Update your name or Nigerian WhatsApp number.'}
@@ -175,7 +175,7 @@ export function ProfileScreen({
                     : '',
                 );
               }}
-              className="min-h-[40px] px-2 text-xs font-semibold text-[var(--mg-muted)] hover:text-[var(--mg-ink)]"
+              className="min-h-[40px] px-2 text-xs font-semibold text-[var(--text-2)] hover:text-[var(--text)]"
             >
               Cancel
             </button>
@@ -185,10 +185,10 @@ export function ProfileScreen({
         {formError ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-2xl border border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] px-3.5 py-3 text-xs font-medium text-[var(--mg-ink)]"
+            className="flex items-start gap-2.5 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-3 text-xs font-medium text-[var(--text)]"
           >
             <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--mg-amber-text)]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
               aria-hidden="true"
             />
             <span>{formError}</span>
@@ -196,7 +196,7 @@ export function ProfileScreen({
         ) : null}
 
         <div>
-          <label htmlFor="profile-name" className="block text-sm font-semibold text-[var(--mg-ink)]">
+          <label htmlFor="profile-name" className="block text-sm font-semibold text-[var(--text)]">
             Name
           </label>
           <input
@@ -210,14 +210,14 @@ export function ProfileScreen({
               setFormError(null);
             }}
             placeholder="e.g. Tunde Adebayo"
-            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-sm text-[var(--mg-ink)] placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
+            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 text-sm text-[var(--text)] placeholder:text-[var(--text-2)]/70 focus:border-[var(--link)] focus:bg-[var(--card)] focus:outline-none"
           />
         </div>
 
         <div>
           <label
             htmlFor="profile-whatsapp"
-            className="block text-sm font-semibold text-[var(--mg-ink)]"
+            className="block text-sm font-semibold text-[var(--text)]"
           >
             WhatsApp number
           </label>
@@ -232,12 +232,12 @@ export function ProfileScreen({
               setFormError(null);
             }}
             placeholder="08012345678"
-            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[var(--mg-border-strong)] bg-[var(--mg-surface-subtle)] px-4 text-sm text-[var(--mg-ink)] tabular-nums placeholder:text-[var(--mg-subtle)] focus:border-[var(--mg-accent)] focus:bg-[var(--mg-surface)] focus:outline-none"
+            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 text-sm text-[var(--text)] tabular-nums placeholder:text-[var(--text-2)]/70 focus:border-[var(--link)] focus:bg-[var(--card)] focus:outline-none"
           />
-          <p className="mt-1.5 text-xs text-[var(--mg-muted)]">Nigerian mobile number</p>
+          <p className="mt-1.5 text-xs text-[var(--text-2)]">Nigerian mobile number</p>
         </div>
 
-        <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] p-3.5">
+        <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
           <input
             type="checkbox"
             required={onboardingMode}
@@ -246,9 +246,9 @@ export function ProfileScreen({
               setConsent(e.target.checked);
               setFormError(null);
             }}
-            className="mt-0.5 h-5 w-5 shrink-0 rounded accent-[var(--mg-teal)]"
+            className="mt-0.5 h-5 w-5 shrink-0 rounded accent-[var(--primary)]"
           />
-          <span className="text-xs leading-relaxed text-[var(--mg-ink)]">{CONSENT_LABEL}</span>
+          <span className="text-xs leading-relaxed text-[var(--text)]">{CONSENT_LABEL}</span>
         </label>
 
         <Button type="submit" fullWidth loading={saving} className="min-h-[50px]">
@@ -261,15 +261,15 @@ export function ProfileScreen({
 
   if (onboardingMode) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--mg-bg)] px-4 py-8">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] px-4 py-8">
         <div className="w-full max-w-md space-y-5">
           <div className="flex flex-col items-center text-center">
             <BrandMark className="w-14 h-auto" />
-            <h1 className="mt-3 text-xl font-bold tracking-tight text-[var(--mg-ink)]">
+            <h1 className="mt-3 text-xl font-bold tracking-tight text-[var(--text)]">
               Welcome to My Gee
             </h1>
             {pendingInviteCode ? (
-              <p className="mt-1 text-xs font-medium text-[var(--mg-amber-text)]">
+              <p className="mt-1 text-xs font-medium text-[var(--orange-text)]">
                 Finish your profile to join circle {pendingInviteCode}
               </p>
             ) : null}
@@ -281,7 +281,7 @@ export function ProfileScreen({
             <button
               type="button"
               onClick={signOut}
-              className="min-h-[44px] px-4 text-xs font-semibold text-[var(--mg-muted)] hover:text-[var(--mg-ink)]"
+              className="min-h-[44px] px-4 text-xs font-semibold text-[var(--text-2)] hover:text-[var(--text)]"
             >
               Use a different account
             </button>
@@ -298,14 +298,14 @@ export function ProfileScreen({
           <div className="flex min-w-0 items-center gap-4">
             <Avatar name={profile?.name} avatarUrl={profile?.avatar_url} size="lg" />
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold text-[var(--mg-ink)]">
+              <h1 className="truncate text-lg font-bold text-[var(--text)]">
                 {profile?.name || 'Your Profile'}
               </h1>
-              <p className="mt-0.5 text-sm font-medium text-[var(--mg-muted)] tabular-nums">
+              <p className="mt-0.5 text-sm font-medium text-[var(--text-2)] tabular-nums">
                 {displayNumber}
               </p>
               {user?.email ? (
-                <p className="mt-0.5 truncate text-xs text-[var(--mg-subtle)]">{user.email}</p>
+                <p className="mt-0.5 truncate text-xs text-[var(--text-2)]">{user.email}</p>
               ) : null}
             </div>
           </div>
@@ -327,8 +327,8 @@ export function ProfileScreen({
 
       <Card className="space-y-3">
         <div>
-          <h2 className="text-sm font-bold text-[var(--mg-ink)]">Appearance</h2>
-          <p className="mt-0.5 text-xs text-[var(--mg-muted)]">
+          <h2 className="text-sm font-bold text-[var(--text)]">Appearance</h2>
+          <p className="mt-0.5 text-xs text-[var(--text-2)]">
             Choose how My Gee looks on this device.
           </p>
         </div>
@@ -349,12 +349,12 @@ export function ProfileScreen({
                 onClick={() => setPreference(value)}
                 className={`flex min-h-[56px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center text-xs font-semibold transition-colors ${
                   active
-                    ? 'border-[var(--mg-accent)] bg-[var(--mg-surface-tint)] text-[var(--mg-ink)]'
-                    : 'border-[var(--mg-border)] bg-[var(--mg-surface-subtle)] text-[var(--mg-muted)] hover:bg-[var(--mg-surface-elevated)] hover:text-[var(--mg-ink)]'
+                    ? 'border-[var(--link)] bg-[var(--blue-tint-bg)] text-[var(--text)]'
+                    : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
                 }`}
               >
                 <Icon
-                  className={`h-4 w-4 ${active ? 'text-[var(--mg-accent)]' : 'text-[var(--mg-muted)]'}`}
+                  className={`h-4 w-4 ${active ? 'text-[var(--link)]' : 'text-[var(--text-2)]'}`}
                   aria-hidden="true"
                 />
                 <span className="leading-tight">{label}</span>
@@ -367,12 +367,12 @@ export function ProfileScreen({
       <Card>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--mg-surface-amber)] text-[var(--mg-amber-text)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--orange-tint-bg)] text-[var(--orange-text)]">
               <Bell className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-[var(--mg-ink)]">Reminders</h2>
-              <p className="mt-0.5 text-xs text-[var(--mg-muted)]">
+              <h2 className="text-sm font-bold text-[var(--text)]">Reminders</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-2)]">
                 Get gentle nudges for new Gees and confirmations.
               </p>
             </div>
@@ -385,7 +385,7 @@ export function ProfileScreen({
             disabled={togglingReminders}
             onClick={handleToggleReminders}
             className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-50 ${
-              notifyReminders ? 'bg-[var(--mg-teal)]' : 'bg-[var(--mg-border-strong)]'
+              notifyReminders ? 'bg-[var(--primary)]' : 'bg-[var(--border-strong)]'
             }`}
           >
             <span
@@ -400,8 +400,8 @@ export function ProfileScreen({
       <InstallAppCard />
 
       <Card>
-        <div className="flex items-center gap-3 text-xs text-[var(--mg-muted)]">
-          <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--mg-accent)]" aria-hidden="true" />
+        <div className="flex items-center gap-3 text-xs text-[var(--text-2)]">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--green)]" aria-hidden="true" />
           <span>Your number stays private and is shared only with your assigned Gees.</span>
         </div>
         <Button variant="secondary" fullWidth onClick={signOut} className="mt-4">

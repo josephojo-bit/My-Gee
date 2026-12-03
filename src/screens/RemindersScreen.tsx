@@ -90,8 +90,8 @@ export function RemindersScreen({
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--mg-ink)]">Reminders</h1>
-          <p className="mt-0.5 text-sm text-[var(--mg-muted)]">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Reminders</h1>
+          <p className="mt-0.5 text-sm text-[var(--text-2)]">
             Gentle nudges for check-ins and confirmations.
           </p>
         </div>
@@ -104,7 +104,7 @@ export function RemindersScreen({
             onClick={handleMarkAllRead}
             className="min-h-[44px] px-4 text-xs"
           >
-            <CheckCheck className="h-4 w-4 text-[var(--mg-accent)]" aria-hidden="true" />
+            <CheckCheck className="h-4 w-4 text-[var(--link)]" aria-hidden="true" />
             {markingAll ? 'Updating...' : 'Mark all as read'}
           </Button>
         ) : null}
@@ -133,18 +133,22 @@ export function RemindersScreen({
                 onClick={() => handleOpenReminder(item)}
                 className={`flex min-h-[76px] w-full flex-col gap-1.5 rounded-3xl border p-4 text-left transition-colors ${
                   isUnread
-                    ? 'border-[var(--mg-border-amber)] bg-[var(--mg-surface-amber)] hover:brightness-105'
-                    : 'border-[var(--mg-border)] bg-[var(--mg-surface)] hover:bg-[var(--mg-surface-elevated)]'
+                    ? 'border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] hover:brightness-105'
+                    : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--surface-elevated)]'
                 }`}
               >
                 <div className="flex w-full items-start justify-between gap-3">
-                  <p className="text-sm font-bold text-[var(--mg-ink)]">{item.title}</p>
-                  <span className="text-xs font-medium text-[var(--mg-muted)] whitespace-nowrap shrink-0">
+                  <p className="text-sm font-bold text-[var(--text)]">{item.title}</p>
+                  <span
+                    className={`text-xs font-medium whitespace-nowrap shrink-0 ${
+                      isUnread ? 'text-[var(--orange-text)]' : 'text-[var(--text-2)]'
+                    }`}
+                  >
                     {isUnread ? 'New · ' : ''}
                     {formatRelativeTime(item.created_at)}
                   </span>
                 </div>
-                <p className="text-sm leading-relaxed text-[var(--mg-muted)]">{item.body}</p>
+                <p className="text-sm leading-relaxed text-[var(--text-2)]">{item.body}</p>
               </button>
             );
           })}

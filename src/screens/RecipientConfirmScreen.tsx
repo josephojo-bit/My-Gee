@@ -87,7 +87,7 @@ export function RecipientConfirmScreen({circles}: {circles: MyCircle[]}) {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--mg-accent)] hover:text-[var(--mg-accent-hover)]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--link)] hover:opacity-80"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Home
@@ -143,7 +143,7 @@ export function RecipientConfirmScreen({circles}: {circles: MyCircle[]}) {
       <button
         type="button"
         onClick={() => navigate('/')}
-        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--mg-accent)] hover:text-[var(--mg-accent-hover)]"
+        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--link)] hover:opacity-80"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Home
@@ -153,10 +153,10 @@ export function RecipientConfirmScreen({circles}: {circles: MyCircle[]}) {
         <div className="flex justify-center">
           <Avatar name={otherName} avatarUrl={gee.other_avatar_url} size="lg" />
         </div>
-        <h1 className="mt-4 text-xl font-bold text-[var(--mg-ink)]">
+        <h1 className="mt-4 text-xl font-bold text-[var(--text)]">
           {otherName} says you two connected
         </h1>
-        <p className="mt-1.5 text-sm text-[var(--mg-muted)]">{circle.name}</p>
+        <p className="mt-1.5 text-sm text-[var(--text-2)]">{circle.name}</p>
 
         <div className="mt-6 grid grid-cols-2 gap-3">
           <Button
