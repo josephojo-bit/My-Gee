@@ -264,7 +264,7 @@ export function ProfileScreen({
       <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--mg-bg)] px-4 py-8">
         <div className="w-full max-w-md space-y-5">
           <div className="flex flex-col items-center text-center">
-            <BrandMark className="h-11 w-11" />
+            <BrandMark className="w-14 h-auto" />
             <h1 className="mt-3 text-xl font-bold tracking-tight text-[var(--mg-ink)]">
               Welcome to My Gee
             </h1>

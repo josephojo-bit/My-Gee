@@ -7,18 +7,13 @@ import {
 } from 'react';
 import {AlertCircle, Loader2, RefreshCw, X} from 'lucide-react';
 
-export function BrandMark({className = 'h-8 w-8'}: {className?: string}) {
+export function BrandMark({className = 'h-8 w-auto'}: {className?: string}) {
   return (
-    <svg
-      viewBox="0 0 40 40"
-      fill="none"
-      className={`${className} rounded-[12px] dark:ring-1 dark:ring-[var(--mg-border)]`}
-      aria-hidden="true"
-    >
-      <rect width="40" height="40" rx="12" fill="#0F766E" />
-      <circle cx="15" cy="20" r="6.5" stroke="#FAF8F5" strokeWidth="2.6" />
-      <circle cx="25" cy="20" r="6.5" stroke="#F59E0B" strokeWidth="2.6" />
-    </svg>
+    <img
+      src="/my-gee-logo.png"
+      alt="My Gee"
+      className={`block shrink-0 select-none ${className}`}
+    />
   );
 }
 

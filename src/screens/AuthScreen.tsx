@@ -198,7 +198,7 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
     <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--mg-bg)] px-4 py-8">
       <div className="w-full max-w-md space-y-5">
         <div className="flex flex-col items-center text-center">
-          <BrandMark className="h-12 w-12" />
+          <BrandMark className={step === 'slides' ? 'w-40 h-auto' : 'w-16 h-auto'} />
           <span className="mt-3 text-lg font-bold tracking-tight text-[var(--mg-ink)]">My Gee</span>
         </div>
 

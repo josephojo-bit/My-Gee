@@ -39,7 +39,7 @@ export function AppShell({unreadCount, pageTitle, headerRight, children}: AppShe
             onClick={() => navigate('/')}
             className="flex min-h-[44px] items-center gap-2.5 text-left whitespace-nowrap shrink-0 rounded-xl"
           >
-            <BrandMark className="h-8 w-8" />
+            <BrandMark className="h-8 w-auto" />
             <span className="text-lg font-bold tracking-tight text-[var(--mg-ink)]">
               {pageTitle ? <span className="md:hidden">{pageTitle}</span> : null}
               <span className={pageTitle ? 'hidden md:inline' : ''}>My Gee</span>

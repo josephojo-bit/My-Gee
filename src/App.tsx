@@ -38,7 +38,7 @@ function SetupMissingNotice() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--mg-bg)] px-4 py-8">
       <Card className="w-full max-w-md p-6 text-center">
-        <BrandMark className="mx-auto h-12 w-12" />
+        <BrandMark className="mx-auto w-14 h-auto" />
         <h1 className="mt-4 text-xl font-bold text-[var(--mg-ink)]">Connect Supabase to start</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--mg-muted)]">
           Set{' '}

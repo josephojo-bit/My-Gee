@@ -1,13 +1,16 @@
-const CACHE_NAME = 'my-gee-static-v3';
+const CACHE_NAME = 'my-gee-static-v4';
 const STATIC_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icon.svg',
-  '/icon-192.png',
-  '/icon-512.png',
+  '/my-gee-logo.png',
+  '/logo-192.png',
+  '/logo-512.png',
   '/icon-maskable-512.png',
-  '/apple-touch-icon.png',
+  '/apple-touch-icon-180.png',
+  '/favicon-32.png',
+  '/favicon-48.png',
+  '/favicon.ico',
 ];
 
 self.addEventListener('install', (event) => {
