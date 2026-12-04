@@ -104,6 +104,90 @@ export function isSameCycleDay(
   }
 }
 
+export function getCycleDays(
+  startIso: string | null | undefined,
+  endIso: string | null | undefined,
+): number | null {
+  if (!startIso || !endIso) return null;
+  try {
+    const startYmd = toLagosYmd(startIso);
+    const endYmd = toLagosYmd(endIso);
+    if (!startYmd || !endYmd) return null;
+    const [sy, sm, sd] = startYmd.split('-').map(Number);
+    const [ey, em, ed] = endYmd.split('-').map(Number);
+    if (!sy || !sm || !sd || !ey || !em || !ed) return null;
+    const startUtc = Date.UTC(sy, sm - 1, sd);
+    const endUtc = Date.UTC(ey, em - 1, ed);
+    const days = Math.round((endUtc - startUtc) / 86_400_000) + 1;
+    return days >= 1 ? days : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getRunningCycleLength(days: number): {
+  label: string;
+  matchingSetting: CircleCycle | null;
+} {
+  if (days === 1) return {label: 'Daily', matchingSetting: 'daily'};
+  if (days === 3) return {label: 'Every 3 days', matchingSetting: 'every_3_days'};
+  if (days === 7) return {label: 'Weekly', matchingSetting: 'weekly'};
+  if (days === 14) return {label: 'Every 2 weeks', matchingSetting: 'biweekly'};
+  if (days >= 28 && days <= 31) return {label: 'Monthly', matchingSetting: 'monthly'};
+  return {label: `${days}-day cycle`, matchingSetting: null};
+}
+
+export function formatCycleDateSpan(
+  startIso: string | null | undefined,
+  endIso: string | null | undefined,
+): string {
+  if (!startIso || !endIso) return '';
+  try {
+    const days = getCycleDays(startIso, endIso);
+    if (days === 1) {
+      return 'Today, ends at midnight';
+    }
+    const start = parseCycleDate(startIso);
+    const end = parseCycleDate(endIso);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      return '';
+    }
+    const fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Lagos',
+      day: 'numeric',
+      month: 'short',
+    });
+    return `${fmt.format(start)} to ${fmt.format(end)}`;
+  } catch {
+    return '';
+  }
+}
+
+export function getRunningCycleDisplay(
+  startIso: string | null | undefined,
+  endIso: string | null | undefined,
+  settingCycle: CircleCycle,
+): {
+  days: number;
+  lengthLabel: string;
+  dateLabel: string;
+  matchesSetting: boolean;
+  nextCycleLabel: string;
+} | null {
+  const days = getCycleDays(startIso, endIso);
+  if (days === null) return null;
+  const {label, matchingSetting} = getRunningCycleLength(days);
+  const dateLabel = formatCycleDateSpan(startIso, endIso);
+  if (!dateLabel) return null;
+  return {
+    days,
+    lengthLabel: label,
+    dateLabel,
+    matchesSetting: matchingSetting === settingCycle,
+    nextCycleLabel: CIRCLE_CYCLE_LABELS[settingCycle],
+  };
+}
+
 export function formatCycleEndsLabel(endIso: string): string {
   try {
     const date = parseCycleDate(endIso);
@@ -165,10 +249,10 @@ export function formatCycleRange(
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       return '';
     }
-    const fmt = new Intl.DateTimeFormat('en-NG', {
+    const fmt = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Africa/Lagos',
-      month: 'short',
       day: 'numeric',
+      month: 'short',
     });
     if (isSameCycleDay(startIso, endIso)) {
       if (options?.isCurrent === false) {
@@ -176,7 +260,7 @@ export function formatCycleRange(
       }
       return 'Today, ends at midnight';
     }
-    return `${fmt.format(start)} – ${fmt.format(end)}`;
+    return `${fmt.format(start)} to ${fmt.format(end)}`;
   } catch {
     return '';
   }

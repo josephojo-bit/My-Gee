@@ -38,9 +38,9 @@ import {
   INTERACTION_TYPE_LABELS,
   VERIFICATION_DESCRIPTIONS,
   VERIFICATION_LABELS,
-  formatCycleRange,
   formatJoinedDate,
   formatShortCycleEndDate,
+  getRunningCycleDisplay,
   isCycleEndTodayOrLater,
 } from '../lib/labels';
 import {callRpc} from '../lib/rpc';
@@ -54,6 +54,7 @@ import type {
   LeaveCircleResult,
   MyCircle,
   StartCycleResult,
+  UpdateCircleResult,
   VerificationMethod,
 } from '../types/mygee';
 
@@ -165,6 +166,8 @@ export function CircleDetailScreen({
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
   const [confirmRegenOpen, setConfirmRegenOpen] = useState(false);
+  const [confirmCycleChangeOpen, setConfirmCycleChangeOpen] = useState(false);
+  const [saveSettingsNotice, setSaveSettingsNotice] = useState<string | null>(null);
 
   // Edit circle settings state (admin)
   const [editName, setEditName] = useState('');
@@ -245,6 +248,8 @@ export function CircleDetailScreen({
 
   useEffect(() => {
     setStartCycleNotice(null);
+    setSaveSettingsNotice(null);
+    setConfirmCycleChangeOpen(false);
     setShowConnectionsInfo(false);
     setDashboard(null);
     setMembers([]);
@@ -475,8 +480,9 @@ export function CircleDetailScreen({
     await Promise.all([onReloadCircles(), loadMembers()]);
   };
 
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const cycleLengthChanged = Boolean(circle && editCycle !== circle.cycle);
+
+  const performSaveSettings = async () => {
     if (!circle || busyAction !== null) return;
     if (!editName.trim()) {
       showError('Circle name cannot be empty.');
@@ -490,7 +496,8 @@ export function CircleDetailScreen({
     const safeGeesPerCycle = Math.min(editGeesPerCycle, maxSettingsGeesPerCycle);
 
     setBusyAction('save-settings');
-    const {error: rpcErr} = await callRpc('update_circle', {
+    setSaveSettingsNotice(null);
+    const {data, error: rpcErr} = await callRpc<UpdateCircleResult>('update_circle', {
       p_circle_id: circleId,
       p_name: editName.trim(),
       p_type: editType,
@@ -502,11 +509,45 @@ export function CircleDetailScreen({
     setBusyAction(null);
 
     if (rpcErr) {
-      showError(rpcErr);
+      const message =
+        data && typeof data === 'object' && typeof data.message === 'string' && data.message
+          ? data.message
+          : rpcErr;
+      showError(message);
       return;
     }
-    showSuccess('Circle settings saved.');
-    await Promise.all([onReloadCircles(), loadDashboard()]);
+
+    setConfirmCycleChangeOpen(false);
+    if (data?.message) {
+      setSaveSettingsNotice(data.message);
+    }
+    showSuccess(data?.message ? 'Circle settings updated.' : 'Circle settings saved.');
+    await Promise.all([
+      onReloadCircles(),
+      loadDashboard(),
+      callRpc('my_gees', {p_circle_id: circleId}),
+      callRpc('my_streak', {p_circle_id: circleId}),
+    ]);
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!circle || busyAction !== null) return;
+    if (!editName.trim()) {
+      showError('Circle name cannot be empty.');
+      return;
+    }
+    if (editAcceptedTypes.length === 0) {
+      showError('Choose at least one way to connect.');
+      return;
+    }
+
+    if (cycleLengthChanged) {
+      setConfirmCycleChangeOpen(true);
+      return;
+    }
+
+    await performSaveSettings();
   };
 
   const handleLeaveCircle = async () => {
@@ -676,16 +717,28 @@ export function CircleDetailScreen({
                 ? dashboard.members[0].assigned
                 : null;
 
+            const runningCycle = getRunningCycleDisplay(
+              dashboard.cycle_start,
+              dashboard.cycle_end,
+              circle.cycle,
+            );
+
             return (
               <>
                 <Card className="space-y-5">
                   <div>
-                    <p className="mb-1 text-xs font-medium text-[var(--text-2)] tabular-nums">
-                      {CIRCLE_CYCLE_LABELS[circle.cycle]}
-                      {formatCycleRange(dashboard.cycle_start, dashboard.cycle_end)
-                        ? ` · ${formatCycleRange(dashboard.cycle_start, dashboard.cycle_end)}`
-                        : ''}
-                    </p>
+                    <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                      <p className="text-xs font-medium text-[var(--text-2)] tabular-nums">
+                        {runningCycle
+                          ? `${runningCycle.lengthLabel} · ${runningCycle.dateLabel}`
+                          : CIRCLE_CYCLE_LABELS[circle.cycle]}
+                      </p>
+                      {runningCycle && !runningCycle.matchesSetting ? (
+                        <StatusChip tone="not_started">
+                          Next cycles: {runningCycle.nextCycleLabel}
+                        </StatusChip>
+                      ) : null}
+                    </div>
                     <h2 className="text-xl font-bold leading-snug text-[var(--text)] tabular-nums">
                       {everyoneConnected
                         ? 'Everyone connected this cycle!'
@@ -1195,6 +1248,13 @@ export function CircleDetailScreen({
                         is usually plenty.
                       </p>
                     ) : null}
+                    {cycleLengthChanged ? (
+                      <p className="mt-2 rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text)]">
+                        Before 7am (Lagos time) the new length starts today. After 7am, the current
+                        cycle ends tonight and the new length starts tomorrow morning. Gees people
+                        have already connected are kept; unfinished ones are cancelled.
+                      </p>
+                    ) : null}
                   </div>
 
                   <div>
@@ -1296,6 +1356,15 @@ export function CircleDetailScreen({
                     </div>
                   </div>
 
+                  {saveSettingsNotice ? (
+                    <p
+                      role="status"
+                      className="rounded-2xl border border-[var(--green-tint-border)] bg-[var(--green-tint-bg)] px-3.5 py-2.5 text-xs font-medium leading-relaxed text-[var(--text)]"
+                    >
+                      {saveSettingsNotice}
+                    </p>
+                  ) : null}
+
                   <Button
                     type="submit"
                     fullWidth
@@ -1311,6 +1380,31 @@ export function CircleDetailScreen({
           )}
         </div>
       ) : null}
+
+      {/* Confirm Cycle Length Change */}
+      <BottomSheet
+        open={confirmCycleChangeOpen}
+        onClose={() => setConfirmCycleChangeOpen(false)}
+        title={`Change cycle length to ${CIRCLE_CYCLE_LABELS[editCycle]}?`}
+        subtitle="Before 7am (Lagos time) the new length starts today. After 7am, the current cycle ends tonight and the new length starts tomorrow morning. Gees people have already connected are kept; unfinished ones are cancelled."
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            variant="secondary"
+            disabled={busyAction !== null}
+            onClick={() => setConfirmCycleChangeOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            loading={busyAction === 'save-settings'}
+            disabled={busyAction !== null}
+            onClick={performSaveSettings}
+          >
+            Confirm & save
+          </Button>
+        </div>
+      </BottomSheet>
 
       {/* Confirm Make a New Invite Code */}
       <BottomSheet

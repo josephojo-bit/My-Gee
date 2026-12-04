@@ -29,11 +29,11 @@ import {
 } from '../components/UiPrimitives';
 import {
   CIRCLE_CYCLE_LABELS,
-  formatCycleHeaderDate,
   formatShortCycleEndDate,
   formatShortDayMonth,
   getFriendlyGeeStatus,
   getLagosGreeting,
+  getRunningCycleDisplay,
   isCycleEndTodayOrLater,
 } from '../lib/labels';
 import {callRpc} from '../lib/rpc';
@@ -298,7 +298,9 @@ export function HomeScreen({
     currentCycleRefGee?.cycle_start ?? (dashboard?.has_cycle ? dashboard.cycle_start : null);
   const cycleEndIso =
     currentCycleRefGee?.cycle_end ?? (dashboard?.has_cycle ? dashboard.cycle_end : null);
-  const cycleDateLabel = formatCycleHeaderDate(cycleStartIso, cycleEndIso);
+  const runningCycle = activeCircle
+    ? getRunningCycleDisplay(cycleStartIso, cycleEndIso, activeCircle.cycle)
+    : null;
 
   const firstName = profile?.name?.trim().split(/\s+/)[0] || 'friend';
   const greeting = getLagosGreeting(firstName);
@@ -474,18 +476,25 @@ export function HomeScreen({
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{greeting}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--text-2)]">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text-2)]">
             {activeCircle ? (
               <>
                 <span className="font-semibold text-[var(--text)]">{activeCircle.name}</span>
                 <span aria-hidden="true">·</span>
-                <span>{CIRCLE_CYCLE_LABELS[activeCircle.cycle]}</span>
-              </>
-            ) : null}
-            {cycleDateLabel ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{cycleDateLabel}</span>
+                {runningCycle ? (
+                  <>
+                    <span className="tabular-nums">
+                      {runningCycle.lengthLabel} · {runningCycle.dateLabel}
+                    </span>
+                    {!runningCycle.matchesSetting ? (
+                      <StatusChip tone="not_started">
+                        Next cycles: {runningCycle.nextCycleLabel}
+                      </StatusChip>
+                    ) : null}
+                  </>
+                ) : (
+                  <span>{CIRCLE_CYCLE_LABELS[activeCircle.cycle]}</span>
+                )}
               </>
             ) : null}
           </div>

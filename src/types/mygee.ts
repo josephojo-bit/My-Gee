@@ -131,3 +131,10 @@ export interface StartCycleResult {
   message?: string;
   error?: string;
 }
+
+export interface UpdateCircleResult {
+  ok: boolean;
+  applied?: boolean | string;
+  message?: string;
+  error?: string;
+}
