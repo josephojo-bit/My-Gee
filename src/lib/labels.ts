@@ -15,10 +15,20 @@ export const CIRCLE_TYPE_LABELS: Record<CircleType, string> = {
   other: 'Other',
 };
 
+export const CIRCLE_CYCLES: CircleCycle[] = [
+  'daily',
+  'every_3_days',
+  'weekly',
+  'biweekly',
+  'monthly',
+];
+
 export const CIRCLE_CYCLE_LABELS: Record<CircleCycle, string> = {
-  weekly: 'Weekly',
+  daily: 'Every day',
+  every_3_days: 'Every 3 days',
+  weekly: 'Every week',
   biweekly: 'Every 2 weeks',
-  monthly: 'Monthly',
+  monthly: 'Every month',
 };
 
 export const INTERACTION_TYPE_LABELS: Record<InteractionType, string> = {
@@ -63,9 +73,41 @@ export function getLagosGreeting(firstName: string): string {
   }
 }
 
+function parseCycleDate(iso: string): Date {
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+}
+
+function toLagosYmd(iso: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Lagos',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(parsed);
+}
+
+export function isSameCycleDay(
+  startIso: string | null | undefined,
+  endIso: string | null | undefined,
+): boolean {
+  if (!startIso || !endIso) return false;
+  if (startIso === endIso) return true;
+  try {
+    const startYmd = toLagosYmd(startIso);
+    const endYmd = toLagosYmd(endIso);
+    return Boolean(startYmd && endYmd && startYmd === endYmd);
+  } catch {
+    return false;
+  }
+}
+
 export function formatCycleEndsLabel(endIso: string): string {
   try {
-    const date = new Date(endIso);
+    const date = parseCycleDate(endIso);
+    if (Number.isNaN(date.getTime())) return '';
     const formatted = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Africa/Lagos',
       weekday: 'long',
@@ -76,6 +118,17 @@ export function formatCycleEndsLabel(endIso: string): string {
   } catch {
     return '';
   }
+}
+
+export function formatCycleHeaderDate(
+  startIso: string | null | undefined,
+  endIso: string | null | undefined,
+): string {
+  if (!endIso) return '';
+  if (isSameCycleDay(startIso, endIso)) {
+    return 'Today, ends at midnight';
+  }
+  return formatCycleEndsLabel(endIso);
 }
 
 export function getFriendlyGeeStatus(status: GeeStatus): {
@@ -100,15 +153,29 @@ export function formatGeeStatusText(status: GeeStatus, _direction: 'outgoing' | 
   return getFriendlyGeeStatus(status).label;
 }
 
-export function formatCycleRange(startIso: string, endIso: string): string {
+export function formatCycleRange(
+  startIso: string,
+  endIso: string,
+  options?: {isCurrent?: boolean},
+): string {
   if (!startIso || !endIso) return '';
   try {
-    const start = new Date(startIso);
-    const end = new Date(endIso);
+    const start = parseCycleDate(startIso);
+    const end = parseCycleDate(endIso);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       return '';
     }
-    const fmt = new Intl.DateTimeFormat('en-NG', {month: 'short', day: 'numeric'});
+    const fmt = new Intl.DateTimeFormat('en-NG', {
+      timeZone: 'Africa/Lagos',
+      month: 'short',
+      day: 'numeric',
+    });
+    if (isSameCycleDay(startIso, endIso)) {
+      if (options?.isCurrent === false) {
+        return fmt.format(end);
+      }
+      return 'Today, ends at midnight';
+    }
     return `${fmt.format(start)} – ${fmt.format(end)}`;
   } catch {
     return '';
@@ -148,9 +215,7 @@ export function isCycleEndTodayOrLater(cycleEnd: string | null | undefined): boo
 export function formatShortCycleEndDate(cycleEnd: string | null | undefined): string {
   if (!cycleEnd) return '';
   try {
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(cycleEnd)
-      ? new Date(`${cycleEnd}T12:00:00Z`)
-      : new Date(cycleEnd);
+    const date = parseCycleDate(cycleEnd);
     if (Number.isNaN(date.getTime())) return '';
     return new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Africa/Lagos',
@@ -160,6 +225,37 @@ export function formatShortCycleEndDate(cycleEnd: string | null | undefined): st
     })
       .format(date)
       .replace(',', '');
+  } catch {
+    return '';
+  }
+}
+
+export function formatShortDayMonth(iso: string | null | undefined): string {
+  if (!iso) return '';
+  try {
+    const date = parseCycleDate(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Lagos',
+      day: 'numeric',
+      month: 'short',
+    }).format(date);
+  } catch {
+    return '';
+  }
+}
+
+export function formatJoinedDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  try {
+    const date = parseCycleDate(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Lagos',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(date);
   } catch {
     return '';
   }

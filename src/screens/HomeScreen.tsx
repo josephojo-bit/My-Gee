@@ -28,8 +28,10 @@ import {
   StreakFlame,
 } from '../components/UiPrimitives';
 import {
-  formatCycleEndsLabel,
+  CIRCLE_CYCLE_LABELS,
+  formatCycleHeaderDate,
   formatShortCycleEndDate,
+  formatShortDayMonth,
   getFriendlyGeeStatus,
   getLagosGreeting,
   isCycleEndTodayOrLater,
@@ -222,14 +224,37 @@ export function HomeScreen({
     [gees],
   );
 
-  const displayOutgoing =
-    currentOutgoing.length > 0
-      ? currentOutgoing
-      : gees.filter((g) => g.direction === 'outgoing');
-  const displayIncoming =
-    currentIncoming.length > 0
-      ? currentIncoming
-      : gees.filter((g) => g.direction === 'incoming');
+  const earlierPendingIncoming = useMemo(
+    () =>
+      gees.filter(
+        (g) =>
+          g.direction === 'incoming' &&
+          !g.cycle_is_current &&
+          g.status === 'pending_confirmation',
+      ),
+    [gees],
+  );
+
+  const hasCurrentCycleRows = useMemo(
+    () => gees.some((g) => g.cycle_is_current),
+    [gees],
+  );
+
+  const displayOutgoing = useMemo(
+    () =>
+      hasCurrentCycleRows || earlierPendingIncoming.length > 0
+        ? currentOutgoing
+        : gees.filter((g) => g.direction === 'outgoing'),
+    [currentOutgoing, earlierPendingIncoming.length, gees, hasCurrentCycleRows],
+  );
+
+  const displayIncoming = useMemo(
+    () =>
+      hasCurrentCycleRows || earlierPendingIncoming.length > 0
+        ? [...currentIncoming, ...earlierPendingIncoming]
+        : gees.filter((g) => g.direction === 'incoming'),
+    [currentIncoming, earlierPendingIncoming, gees, hasCurrentCycleRows],
+  );
 
   const confirmedOutgoingCount = displayOutgoing.filter((g) => g.status === 'confirmed').length;
   const totalOutgoingCount = displayOutgoing.length;
@@ -241,7 +266,8 @@ export function HomeScreen({
       displayIncoming.filter(
         (gee) =>
           gee.status === 'pending_confirmation' ||
-          (activeCircle?.verification_method === 'code' &&
+          (gee.cycle_is_current &&
+            activeCircle?.verification_method === 'code' &&
             (gee.status === 'assigned' || gee.status === 'in_progress')),
       ).length,
     [activeCircle?.verification_method, displayIncoming],
@@ -267,11 +293,12 @@ export function HomeScreen({
     }
   };
 
+  const currentCycleRefGee = currentOutgoing[0] ?? currentIncoming[0] ?? null;
+  const cycleStartIso =
+    currentCycleRefGee?.cycle_start ?? (dashboard?.has_cycle ? dashboard.cycle_start : null);
   const cycleEndIso =
-    currentOutgoing[0]?.cycle_end ||
-    currentIncoming[0]?.cycle_end ||
-    gees[0]?.cycle_end ||
-    null;
+    currentCycleRefGee?.cycle_end ?? (dashboard?.has_cycle ? dashboard.cycle_end : null);
+  const cycleDateLabel = formatCycleHeaderDate(cycleStartIso, cycleEndIso);
 
   const firstName = profile?.name?.trim().split(/\s+/)[0] || 'friend';
   const greeting = getLagosGreeting(firstName);
@@ -449,12 +476,16 @@ export function HomeScreen({
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{greeting}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--text-2)]">
             {activeCircle ? (
-              <span className="font-semibold text-[var(--text)]">{activeCircle.name}</span>
+              <>
+                <span className="font-semibold text-[var(--text)]">{activeCircle.name}</span>
+                <span aria-hidden="true">·</span>
+                <span>{CIRCLE_CYCLE_LABELS[activeCircle.cycle]}</span>
+              </>
             ) : null}
-            {cycleEndIso ? (
+            {cycleDateLabel ? (
               <>
                 <span aria-hidden="true">·</span>
-                <span>{formatCycleEndsLabel(cycleEndIso)}</span>
+                <span>{cycleDateLabel}</span>
               </>
             ) : null}
           </div>
@@ -475,7 +506,7 @@ export function HomeScreen({
         <ErrorState message={geesError} onRetry={loadCircleGees} />
       ) : null}
 
-      {!geesLoading && !geesError && gees.length === 0 ? (
+      {!geesLoading && !geesError && displayOutgoing.length === 0 && displayIncoming.length === 0 ? (
         <div className="space-y-3">
           <EmptyState
             icon={<Sparkles className="h-6 w-6" aria-hidden="true" />}
@@ -489,10 +520,21 @@ export function HomeScreen({
             }
             action={
               activeCircle?.my_role === 'admin' && dashboard && !cycleIsRunning ? (
-                <Button loading={startingCycle} disabled={startingCycle} onClick={handleStartCycleNow}>
-                  <Play className="h-4 w-4" aria-hidden="true" />
-                  Start now
-                </Button>
+                <div className="flex flex-col items-center gap-2">
+                  <Button
+                    loading={startingCycle}
+                    disabled={startingCycle}
+                    onClick={handleStartCycleNow}
+                  >
+                    <Play className="h-4 w-4" aria-hidden="true" />
+                    Start now
+                  </Button>
+                  {activeCircle.cycle === 'daily' ? (
+                    <p className="text-xs text-[var(--text-2)]">
+                      This cycle ends at midnight tonight.
+                    </p>
+                  ) : null}
+                </div>
               ) : undefined
             }
           />
@@ -511,7 +553,10 @@ export function HomeScreen({
         </div>
       ) : null}
 
-      {!geesLoading && !geesError && gees.length > 0 && activeCircle ? (
+      {!geesLoading &&
+      !geesError &&
+      (displayOutgoing.length > 0 || displayIncoming.length > 0) &&
+      activeCircle ? (
         <div className="space-y-4">
           {/* Overall Progress Bar (always visible above the tabs) */}
           <div className="space-y-2.5">
@@ -669,10 +714,13 @@ export function HomeScreen({
                     const name = gee.other_name?.trim() || 'Circle member';
                     const showConfirmBtn =
                       gee.status === 'pending_confirmation' &&
-                      gee.verification_method === 'recipient';
+                      (gee.verification_method === 'recipient' || !gee.verification_method);
                     const showCodeBtn =
+                      gee.cycle_is_current &&
                       activeCircle.verification_method === 'code' &&
                       (gee.status === 'assigned' || gee.status === 'in_progress');
+                    const isEarlierPending =
+                      !gee.cycle_is_current && gee.status === 'pending_confirmation';
 
                     return (
                       <Card key={gee.assignment_id} className="flex flex-col justify-between gap-4">
@@ -683,6 +731,11 @@ export function HomeScreen({
                             <div className="mt-1.5">
                               <StatusChip tone={statusMeta.tone}>{statusMeta.label}</StatusChip>
                             </div>
+                            {isEarlierPending && gee.cycle_end ? (
+                              <p className="mt-1.5 text-xs text-[var(--text-2)] tabular-nums">
+                                From {formatShortDayMonth(gee.cycle_end)}
+                              </p>
+                            ) : null}
                           </div>
                         </div>
 

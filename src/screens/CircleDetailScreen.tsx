@@ -2,6 +2,7 @@ import {useCallback, useEffect, useState} from 'react';
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   Check,
   Copy,
   Info,
@@ -12,13 +13,11 @@ import {
   PlayCircle,
   RefreshCw,
   Shield,
-  Sparkles,
   UserMinus,
   Users,
 } from 'lucide-react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {useAuth} from '../components/AuthContext';
-import {GeeCard} from '../components/GeeCard';
 import {useToast} from '../components/Toast';
 import {
   Avatar,
@@ -29,16 +28,18 @@ import {
   ErrorState,
   LoadingState,
   StatusChip,
-  StreakFlame,
   type StatusTone,
 } from '../components/UiPrimitives';
+import {rememberCircleTab, type CircleDetailTab} from '../lib/circleTabMemory';
 import {
+  CIRCLE_CYCLES,
   CIRCLE_CYCLE_LABELS,
   CIRCLE_TYPE_LABELS,
   INTERACTION_TYPE_LABELS,
   VERIFICATION_DESCRIPTIONS,
   VERIFICATION_LABELS,
   formatCycleRange,
+  formatJoinedDate,
   formatShortCycleEndDate,
   isCycleEndTodayOrLater,
 } from '../lib/labels';
@@ -49,7 +50,6 @@ import type {
   CircleDashboard,
   CircleMember,
   CircleType,
-  GeeAssignment,
   InteractionType,
   LeaveCircleResult,
   MyCircle,
@@ -57,10 +57,7 @@ import type {
   VerificationMethod,
 } from '../types/mygee';
 
-type CircleTab = 'gees' | 'circle' | 'settings';
-
 const CIRCLE_TYPES: CircleType[] = ['friends', 'family', 'church', 'alumni', 'work', 'other'];
-const CIRCLE_CYCLES: CircleCycle[] = ['weekly', 'biweekly', 'monthly'];
 const INTERACTION_TYPES: InteractionType[] = ['call', 'chat', 'voice_video', 'in_person'];
 const VERIFICATION_METHODS: VerificationMethod[] = ['self', 'recipient', 'code'];
 
@@ -136,21 +133,23 @@ export function CircleDetailScreen({
   circlesLoading: boolean;
   onReloadCircles: () => Promise<void>;
 }) {
-  const {circleId = ''} = useParams<{circleId: string}>();
+  const {circleId = '', tab: routeTab} = useParams<{circleId: string; tab?: string}>();
   const {user} = useAuth();
   const navigate = useNavigate();
   const {showError, showSuccess, showToast} = useToast();
 
   const circle = circles.find((c) => c.circle_id === circleId) ?? null;
+  const isAdmin = circle?.my_role === 'admin';
 
-  const [tab, setTab] = useState<CircleTab>('gees');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [gees, setGees] = useState<GeeAssignment[]>([]);
-  const [streak, setStreak] = useState<number>(0);
+  // Per-tab independent state
   const [dashboard, setDashboard] = useState<CircleDashboard | null>(null);
+  const [dashLoading, setDashLoading] = useState(true);
+  const [dashError, setDashError] = useState<string | null>(null);
+
   const [members, setMembers] = useState<CircleMember[]>([]);
+  const [membersLoading, setMembersLoading] = useState(true);
+  const [membersError, setMembersError] = useState<string | null>(null);
+
   const [inviteCode, setInviteCode] = useState<string | null>(null);
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -198,54 +197,78 @@ export function CircleDetailScreen({
     }
   }, [circle, maxSettingsGeesPerCycle]);
 
-  const loadCircleData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const loadDashboard = useCallback(async () => {
+    if (!circleId) return;
+    setDashLoading(true);
+    setDashError(null);
 
-    const [geesRes, streakRes, dashRes, membersRes] = await Promise.all([
-      callRpc<GeeAssignment[]>('my_gees', {p_circle_id: circleId}),
-      callRpc<number>('my_streak', {p_circle_id: circleId}),
-      callRpc<CircleDashboard>('circle_dashboard', {p_circle_id: circleId}),
-      callRpc<CircleMember[]>('circle_members_list', {p_circle_id: circleId}),
-    ]);
+    const {data, error: rpcErr} = await callRpc<CircleDashboard>('circle_dashboard', {
+      p_circle_id: circleId,
+    });
+    setDashLoading(false);
 
-    if (geesRes.error && dashRes.error && membersRes.error) {
-      setError(geesRes.error || dashRes.error || 'Could not load circle details.');
-      setLoading(false);
+    if (rpcErr) {
+      setDashError(rpcErr);
       return;
     }
+    setDashboard(data ?? null);
+  }, [circleId]);
 
-    setGees(Array.isArray(geesRes.data) ? geesRes.data : []);
-    setStreak(typeof streakRes.data === 'number' ? streakRes.data : 0);
-    setDashboard(dashRes.data ?? null);
-    setMembers(Array.isArray(membersRes.data) ? membersRes.data : []);
+  const loadMembers = useCallback(async () => {
+    if (!circleId) return;
+    setMembersLoading(true);
+    setMembersError(null);
 
-    if (circle?.my_role === 'admin') {
-      if (circle.invite_code) {
-        setInviteCode(circle.invite_code);
-      } else {
-        const codeRes = await callRpc<string>('get_invite_code', {p_circle_id: circleId});
-        if (!codeRes.error && typeof codeRes.data === 'string') {
-          setInviteCode(codeRes.data);
-        }
-      }
+    const {data, error: rpcErr} = await callRpc<CircleMember[]>('circle_members_list', {
+      p_circle_id: circleId,
+    });
+    setMembersLoading(false);
+
+    if (rpcErr) {
+      setMembersError(rpcErr);
+      return;
     }
+    setMembers(Array.isArray(data) ? data : []);
+  }, [circleId]);
 
-    setLoading(false);
-  }, [circle?.invite_code, circle?.my_role, circleId]);
-
-  const isAdmin = circle?.my_role === 'admin';
+  const loadInviteCode = useCallback(async () => {
+    if (!circleId || !isAdmin) return;
+    if (circle?.invite_code) {
+      setInviteCode(circle.invite_code);
+      return;
+    }
+    const codeRes = await callRpc<string>('get_invite_code', {p_circle_id: circleId});
+    if (!codeRes.error && typeof codeRes.data === 'string') {
+      setInviteCode(codeRes.data);
+    }
+  }, [circle?.invite_code, circleId, isAdmin]);
 
   useEffect(() => {
     setStartCycleNotice(null);
-    void loadCircleData();
-  }, [loadCircleData]);
+    setShowConnectionsInfo(false);
+    setDashboard(null);
+    setMembers([]);
+    setInviteCode(circle?.invite_code ?? null);
+    void loadDashboard();
+    void loadMembers();
+  }, [circleId, loadDashboard, loadMembers]);
 
   useEffect(() => {
-    if (circle && !isAdmin && tab === 'settings') {
-      setTab('gees');
+    if (isAdmin) {
+      void loadInviteCode();
     }
-  }, [circle, isAdmin, tab]);
+  }, [isAdmin, loadInviteCode]);
+
+  const normalizedTab: CircleDetailTab | null =
+    routeTab === 'cycle' || routeTab === 'members' || routeTab === 'settings'
+      ? routeTab
+      : null;
+
+  useEffect(() => {
+    if (!circle || !normalizedTab) return;
+    if (normalizedTab === 'settings' && !isAdmin) return;
+    rememberCircleTab(circle.circle_id, normalizedTab);
+  }, [circle, isAdmin, normalizedTab]);
 
   if (circlesLoading && !circle) {
     return <LoadingState message="Opening Circle..." />;
@@ -257,27 +280,35 @@ export function CircleDetailScreen({
         icon={<Users className="h-6 w-6" aria-hidden="true" />}
         title="Circle not found"
         description="This Circle may have been deleted or you're no longer a member."
-        action={
-          <Button onClick={() => navigate('/circles')}>Back to Circles</Button>
-        }
+        action={<Button onClick={() => navigate('/circles')}>Back to Circles</Button>}
       />
     );
   }
 
-  const availableTabs: Array<{id: CircleTab; label: string}> = isAdmin
+  // Redirect /circles/:id or unknown tab -> /circles/:id/cycle
+  if (!normalizedTab) {
+    return <Navigate to={`/circles/${circleId}/cycle`} replace />;
+  }
+
+  // Non-admin visiting /settings -> redirect to /cycle
+  if (normalizedTab === 'settings' && !isAdmin) {
+    return <Navigate to={`/circles/${circleId}/cycle`} replace />;
+  }
+
+  const activeTab: CircleDetailTab = normalizedTab;
+
+  const availableTabs: Array<{id: CircleDetailTab; label: string}> = isAdmin
     ? [
-        {id: 'gees', label: 'My Gees'},
-        {id: 'circle', label: 'Circle'},
+        {id: 'cycle', label: 'This cycle'},
+        {id: 'members', label: 'Members'},
         {id: 'settings', label: 'Settings'},
       ]
     : [
-        {id: 'gees', label: 'My Gees'},
-        {id: 'circle', label: 'Circle'},
+        {id: 'cycle', label: 'This cycle'},
+        {id: 'members', label: 'Members'},
       ];
 
-  const currentOutgoing = gees.filter((g) => g.cycle_is_current && g.direction === 'outgoing');
-  const currentIncoming = gees.filter((g) => g.cycle_is_current && g.direction === 'incoming');
-  const pastGees = gees.filter((g) => !g.cycle_is_current);
+  const headerMemberCount = members.length > 0 ? members.length : circle?.member_count ?? 0;
 
   const inviteUrl = inviteCode ? `${window.location.origin}/join/${inviteCode}` : '';
   const whatsappShareUrl =
@@ -348,7 +379,7 @@ export function CircleDetailScreen({
       const successText = 'The new cycle has started.';
       setStartCycleNotice({tone: 'success', text: successText});
       showSuccess(successText);
-      await loadCircleData();
+      await loadDashboard();
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Could not start a cycle right now.';
@@ -378,8 +409,7 @@ export function CircleDetailScreen({
         ? "You're paused for upcoming cycles."
         : "Welcome back — you're active again!",
     );
-    await onReloadCircles();
-    await loadCircleData();
+    await Promise.all([onReloadCircles(), loadMembers()]);
   };
 
   const handleMemberRoleChange = async (member: CircleMember, role: 'admin' | 'member') => {
@@ -397,7 +427,7 @@ export function CircleDetailScreen({
       return;
     }
     showSuccess(`${member.name || 'Member'} is now ${role === 'admin' ? 'an admin' : 'a member'}.`);
-    await loadCircleData();
+    await loadMembers();
   };
 
   const handleMemberStatusChange = async (member: CircleMember, status: 'active' | 'paused') => {
@@ -417,7 +447,7 @@ export function CircleDetailScreen({
     showSuccess(
       `${member.name || 'Member'} is now ${status === 'paused' ? 'paused' : 'active'}.`,
     );
-    await loadCircleData();
+    await loadMembers();
   };
 
   const handleRemoveMember = async (member: CircleMember) => {
@@ -442,8 +472,7 @@ export function CircleDetailScreen({
     showSuccess(`${member.name || 'Member'} was removed from the Circle.`);
     setConfirmRemoveMember(null);
     setRemoveError(null);
-    await onReloadCircles();
-    await loadCircleData();
+    await Promise.all([onReloadCircles(), loadMembers()]);
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -477,8 +506,7 @@ export function CircleDetailScreen({
       return;
     }
     showSuccess('Circle settings saved.');
-    await onReloadCircles();
-    await loadCircleData();
+    await Promise.all([onReloadCircles(), loadDashboard()]);
   };
 
   const handleLeaveCircle = async () => {
@@ -531,40 +559,47 @@ export function CircleDetailScreen({
         </button>
 
         {circle ? (
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">{circle.name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-2)]">
-              <span>{CIRCLE_TYPE_LABELS[circle.type]}</span>
-              <span aria-hidden="true">·</span>
-              <span>{CIRCLE_CYCLE_LABELS[circle.cycle]}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {circle.gees_per_cycle} {circle.gees_per_cycle === 1 ? 'Gee' : 'Gees'} per cycle
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{VERIFICATION_LABELS[circle.verification_method]}</span>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+                {circle.name}
+              </h1>
+              <p className="mt-1 text-xs font-medium text-[var(--text-2)] tabular-nums">
+                {headerMemberCount} {headerMemberCount === 1 ? 'member' : 'members'} ·{' '}
+                {CIRCLE_CYCLE_LABELS[circle.cycle]}
+              </p>
             </div>
+
+            <Button
+              variant="soft"
+              onClick={() => navigate(`/?circle=${encodeURIComponent(circle.circle_id)}`)}
+              className="min-h-[44px] px-4 text-xs shrink-0"
+            >
+              See my Gees
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </div>
         ) : null}
       </div>
 
-      {/* Segmented Tabs: My Gees | Circle | Settings (admin only) */}
+      {/* Segmented Tabs: This cycle | Members | Settings (admin only) */}
       <div
         role="tablist"
-        className={`grid gap-1 rounded-2xl bg-[var(--track)] p-1 ${
+        aria-label="Circle sections"
+        className={`grid w-full gap-1 rounded-2xl bg-[var(--track)] p-1 ${
           isAdmin ? 'grid-cols-3' : 'grid-cols-2'
         }`}
       >
         {availableTabs.map((item) => {
-          const active = tab === item.id;
+          const active = activeTab === item.id;
           return (
             <button
               key={item.id}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTab(item.id)}
-              className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors whitespace-nowrap ${
+              onClick={() => navigate(`/circles/${circleId}/${item.id}`)}
+              className={`min-h-[48px] rounded-xl px-2 text-sm font-semibold transition-colors whitespace-nowrap ${
                 active
                   ? 'bg-[var(--primary)] text-white'
                   : 'text-[var(--text-2)] hover:text-[var(--text)]'
@@ -576,63 +611,40 @@ export function CircleDetailScreen({
         })}
       </div>
 
-      {loading ? <LoadingState message="Loading Circle..." /> : null}
-
-      {!loading && error ? <ErrorState message={error} onRetry={loadCircleData} /> : null}
-
-      {/* TAB 1: MY GEES */}
-      {!loading && !error && circle && tab === 'gees' ? (
+      {/* TAB 1: THIS CYCLE */}
+      {circle && activeTab === 'cycle' ? (
         <div className="space-y-5">
-          <Card className="flex flex-wrap items-center justify-between gap-3 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--orange-tint-bg)]">
-                <StreakFlame className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-[var(--text)] tabular-nums">
-                  {streak > 0 ? `${streak}-cycle Gee streak` : 'Your streak starts this cycle'}
-                </p>
-                <p className="text-xs text-[var(--text-2)]">
-                  {streak > 0
-                    ? 'Keep showing up for your people.'
-                    : 'Confirm a connection to begin.'}
-                </p>
-              </div>
-            </div>
-
-            {circle.my_status === 'paused' ? (
-              <Button
-                loading={busyAction === 'self-status'}
-                disabled={busyAction !== null}
-                onClick={handleToggleOwnStatus}
-                className="min-h-[44px] px-4 text-xs"
-              >
-                <PlayCircle className="h-4 w-4" aria-hidden="true" />
-                Resume
-              </Button>
-            ) : null}
-          </Card>
-
-          {currentOutgoing.length === 0 && currentIncoming.length === 0 ? (
+          {dashLoading && !dashboard ? (
+            <LoadingState message="Loading this cycle..." />
+          ) : dashError && !dashboard ? (
+            <ErrorState message={dashError} onRetry={loadDashboard} />
+          ) : !dashboard || !dashboard.has_cycle ? (
             <div className="space-y-3">
               <EmptyState
-                icon={<Sparkles className="h-6 w-6" aria-hidden="true" />}
-                title="Your first Gees arrive when the next cycle starts."
-                description={
-                  cycleIsRunning
-                    ? `A cycle is running until ${runningCycleUntilLabel}. The next cycle starts the morning after it ends.`
-                    : 'Check the Circle tab to see progress or invite more members.'
-                }
+                icon={<PlayCircle className="h-6 w-6" aria-hidden="true" />}
+                title="Waiting for the first cycle"
+                description={`${dashboard ? dashboard.member_count : headerMemberCount} ${
+                  (dashboard ? dashboard.member_count : headerMemberCount) === 1
+                    ? 'member'
+                    : 'members'
+                } in ${circle.name}. The first Gees will be paired when a cycle begins.`}
                 action={
-                  isAdmin && dashboard && !cycleIsRunning ? (
-                    <Button
-                      loading={busyAction === 'start-cycle'}
-                      disabled={busyAction !== null}
-                      onClick={handleStartCycleNow}
-                    >
-                      <Play className="h-4 w-4" aria-hidden="true" />
-                      Start a cycle now
-                    </Button>
+                  isAdmin ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <Button
+                        loading={busyAction === 'start-cycle'}
+                        disabled={busyAction !== null}
+                        onClick={handleStartCycleNow}
+                      >
+                        <Play className="h-4 w-4" aria-hidden="true" />
+                        Start a cycle now
+                      </Button>
+                      {circle.cycle === 'daily' ? (
+                        <p className="text-xs text-[var(--text-2)]">
+                          This cycle ends at midnight tonight.
+                        </p>
+                      ) : null}
+                    </div>
                   ) : undefined
                 }
               />
@@ -649,81 +661,13 @@ export function CircleDetailScreen({
                 </p>
               ) : null}
             </div>
-          ) : (
-            <div className="space-y-6">
-              {currentOutgoing.length > 0 ? (
-                <section className="space-y-3">
-                  <h2 className="text-base font-bold text-[var(--text)]">Your Gees this cycle</h2>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {currentOutgoing.map((gee) => (
-                      <GeeCard
-                        key={gee.assignment_id}
-                        gee={gee}
-                        acceptedTypes={circle.accepted_types}
-                        onUpdated={loadCircleData}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-
-              {currentIncoming.length > 0 ? (
-                <section className="space-y-3">
-                  <h2 className="text-base font-bold text-[var(--text)]">People reaching out to you</h2>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {currentIncoming.map((gee) => (
-                      <GeeCard
-                        key={gee.assignment_id}
-                        gee={gee}
-                        acceptedTypes={circle.accepted_types}
-                        onUpdated={loadCircleData}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-
-              {pastGees.length > 0 ? (
-                <section className="space-y-3">
-                  <h2 className="text-sm font-semibold text-[var(--text-2)]">Previous cycles</h2>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {pastGees.map((gee) => (
-                      <GeeCard
-                        key={gee.assignment_id}
-                        gee={gee}
-                        acceptedTypes={circle.accepted_types}
-                        onUpdated={loadCircleData}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-            </div>
-          )}
-        </div>
-      ) : null}
-
-      {/* TAB 2: CIRCLE (Dashboard, Members names/avatars, Pause/Resume & Leave) */}
-      {!loading && !error && circle && tab === 'circle' ? (
-        <div className="space-y-5">
-          {!dashboard ? (
-            <ErrorState message="Could not load Circle progress." onRetry={loadCircleData} />
-          ) : !dashboard.has_cycle ? (
-            <EmptyState
-              icon={<PlayCircle className="h-6 w-6" aria-hidden="true" />}
-              title="No active cycle yet"
-              description={`${dashboard.member_count} ${
-                dashboard.member_count === 1 ? 'member' : 'members'
-              } in ${circle.name}. The first Gees will be paired when a cycle begins.`}
-            />
           ) : (() => {
             const membersWithGees = dashboard.members.filter((m) => m.assigned > 0);
             const finishedMembers = membersWithGees.filter(
               (m) => m.connected === m.assigned,
             ).length;
             const totalMembersWithGees = membersWithGees.length;
-            const everyoneFinished =
-              totalMembersWithGees > 0 && finishedMembers === totalMembersWithGees;
+            const everyoneConnected = dashboard.percent >= 100;
 
             const uniformAssigned =
               dashboard.members.length > 0 &&
@@ -736,14 +680,15 @@ export function CircleDetailScreen({
               <>
                 <Card className="space-y-5">
                   <div>
-                    {formatCycleRange(dashboard.cycle_start, dashboard.cycle_end) ? (
-                      <p className="mb-1 text-xs font-medium text-[var(--text-2)] tabular-nums">
-                        {formatCycleRange(dashboard.cycle_start, dashboard.cycle_end)}
-                      </p>
-                    ) : null}
+                    <p className="mb-1 text-xs font-medium text-[var(--text-2)] tabular-nums">
+                      {CIRCLE_CYCLE_LABELS[circle.cycle]}
+                      {formatCycleRange(dashboard.cycle_start, dashboard.cycle_end)
+                        ? ` · ${formatCycleRange(dashboard.cycle_start, dashboard.cycle_end)}`
+                        : ''}
+                    </p>
                     <h2 className="text-xl font-bold leading-snug text-[var(--text)] tabular-nums">
-                      {everyoneFinished
-                        ? 'Everyone has finished their Gees this cycle!'
+                      {everyoneConnected
+                        ? 'Everyone connected this cycle!'
                         : `${finishedMembers} of ${totalMembersWithGees} members have finished their Gees`}
                     </h2>
                   </div>
@@ -793,59 +738,107 @@ export function CircleDetailScreen({
                   </div>
                 </Card>
 
-                <Card className="p-0 overflow-hidden">
-                  <div className="border-b border-[var(--border)] px-5 py-4">
-                    <h3 className="text-sm font-bold text-[var(--text)]">This cycle</h3>
-                  </div>
-                  <div className="divide-y divide-[var(--border)]">
-                    {dashboard.members.map((m) => (
-                      <div
-                        key={m.user_id}
-                        className="flex min-h-[68px] items-center justify-between gap-3 px-5 py-3"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <Avatar name={m.name} avatarUrl={m.avatar_url} size="sm" />
-                          <span className="truncate text-sm font-semibold text-[var(--text)]">
-                            {m.name || 'Circle member'}
-                          </span>
-                        </div>
+                {dashboard.members.length === 0 ? (
+                  <EmptyState
+                    icon={<Users className="h-6 w-6" aria-hidden="true" />}
+                    title="No progress to show yet"
+                    description="Member progress for this cycle will appear here once pairings are ready."
+                  />
+                ) : (
+                  <Card className="p-0 overflow-hidden">
+                    <div className="border-b border-[var(--border)] px-5 py-4">
+                      <h3 className="text-sm font-bold text-[var(--text)]">This cycle</h3>
+                    </div>
+                    <div className="divide-y divide-[var(--border)]">
+                      {dashboard.members.map((m) => (
+                        <div
+                          key={m.user_id}
+                          className="flex min-h-[68px] items-center justify-between gap-3 px-5 py-3"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <Avatar name={m.name} avatarUrl={m.avatar_url} size="sm" />
+                            <span className="truncate text-sm font-semibold text-[var(--text)]">
+                              {m.name || 'Circle member'}
+                            </span>
+                          </div>
 
-                        <div className="flex flex-col items-end gap-1 shrink-0 sm:flex-row sm:items-center sm:gap-2.5">
-                          {m.label ? (
-                            <StatusChip tone={getDashboardChipTone(m.label)}>
-                              {m.label}
-                            </StatusChip>
-                          ) : null}
-                          <span className="text-xs font-semibold text-[var(--text-2)] tabular-nums whitespace-nowrap">
-                            {m.connected} of {m.assigned} connected
-                          </span>
+                          <div className="flex flex-col items-end gap-1 shrink-0 sm:flex-row sm:items-center sm:gap-2.5">
+                            {m.label ? (
+                              <StatusChip tone={getDashboardChipTone(m.label)}>
+                                {m.label}
+                              </StatusChip>
+                            ) : null}
+                            <span className="text-xs font-semibold text-[var(--text-2)] tabular-nums whitespace-nowrap">
+                              {m.connected} of {m.assigned} connected
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
+                      ))}
+                    </div>
+                  </Card>
+                )}
               </>
             );
           })()}
+        </div>
+      ) : null}
 
-          {/* Members list: names and avatars only */}
-          <Card className="p-0 overflow-hidden">
-            <div className="border-b border-[var(--border)] px-5 py-4">
-              <h3 className="text-sm font-bold text-[var(--text)]">
-                Members ({members.length})
-              </h3>
-            </div>
-            <div className="divide-y divide-[var(--border)]">
-              {members.map((m) => (
-                <div key={m.user_id} className="flex min-h-[58px] items-center gap-3 px-5 py-2.5">
-                  <Avatar name={m.name} avatarUrl={m.avatar_url} size="sm" />
-                  <span className="truncate text-sm font-semibold text-[var(--text)]">
-                    {m.name || 'Circle member'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </Card>
+      {/* TAB 2: MEMBERS */}
+      {circle && activeTab === 'members' ? (
+        <div className="space-y-5">
+          {membersLoading && members.length === 0 ? (
+            <LoadingState message="Loading members..." />
+          ) : membersError && members.length === 0 ? (
+            <ErrorState message={membersError} onRetry={loadMembers} />
+          ) : members.length === 0 ? (
+            <EmptyState
+              icon={<Users className="h-6 w-6" aria-hidden="true" />}
+              title="No members yet"
+              description="People who join this Circle will appear here."
+            />
+          ) : (
+            <Card className="p-0 overflow-hidden">
+              <div className="border-b border-[var(--border)] px-5 py-4">
+                <h2 className="text-sm font-bold text-[var(--text)]">
+                  Members ({members.length})
+                </h2>
+              </div>
+              <div className="divide-y divide-[var(--border)]">
+                {members.map((m) => {
+                  const joinedLabel = formatJoinedDate(m.joined_at);
+                  return (
+                    <div
+                      key={m.user_id}
+                      className="flex min-h-[68px] items-center justify-between gap-3 px-5 py-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar name={m.name} avatarUrl={m.avatar_url} size="sm" />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[var(--text)]">
+                            {m.name || 'Circle member'}
+                          </p>
+                          {joinedLabel ? (
+                            <p className="mt-0.5 text-xs text-[var(--text-2)]">
+                              Joined {joinedLabel}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                        {m.status === 'paused' ? (
+                          <StatusChip tone="waiting">Paused</StatusChip>
+                        ) : null}
+                        <StatusChip tone={m.role === 'admin' ? 'in_progress' : 'not_started'}>
+                          {m.role === 'admin' ? 'Admin' : 'Member'}
+                        </StatusChip>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
 
           {/* For me (any member): Pause me / Resume + Leave Circle */}
           <Card className="space-y-4">
@@ -898,388 +891,424 @@ export function CircleDetailScreen({
       ) : null}
 
       {/* TAB 3: SETTINGS (Admins only) */}
-      {!loading && !error && circle && isAdmin && tab === 'settings' ? (
+      {circle && isAdmin && activeTab === 'settings' ? (
         <div className="space-y-5">
-          {/* Invite Section */}
-          <Card className="border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] space-y-4">
-            <div>
-              <h2 className="text-base font-bold text-[var(--text)]">Invite</h2>
-              <p className="mt-0.5 text-xs text-[var(--text-2)]">
-                Share this code or link so people can join {circle.name}.
-              </p>
-            </div>
-
-            {inviteCode ? (
-              <div className="space-y-3">
-                <div className="rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--card)] px-4 py-4 text-center">
-                  <p className="font-mono text-2xl font-bold tracking-[0.25em] text-[var(--text)] tabular-nums">
-                    {inviteCode}
-                  </p>
-                  <p className="mt-1 break-all text-xs text-[var(--text-2)]">{inviteUrl}</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Button variant="secondary" onClick={handleCopyInvite}>
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                    Copy
-                  </Button>
-                  <a
-                    href={whatsappShareUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-hover)] whitespace-nowrap"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    Share on WhatsApp
-                  </a>
-                </div>
-
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 text-center">
-                  <Button
-                    variant="ghost"
-                    fullWidth
-                    disabled={busyAction !== null}
-                    onClick={() => setConfirmRegenOpen(true)}
-                    className="min-h-[44px] text-xs"
-                  >
-                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                    Make a new code
-                  </Button>
-                  <p className="mt-1 text-[11px] text-[var(--text-2)]">
-                    The old code will stop working.
+          {(membersLoading && members.length === 0) || (dashLoading && !dashboard) ? (
+            <LoadingState message="Loading settings..." />
+          ) : (membersError && members.length === 0) || (dashError && !dashboard) ? (
+            <ErrorState
+              message={membersError || dashError || 'Could not load Circle settings.'}
+              onRetry={() => {
+                void loadMembers();
+                void loadDashboard();
+                void loadInviteCode();
+              }}
+            />
+          ) : (
+            <>
+              {/* Invite Section */}
+              <Card className="border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] space-y-4">
+                <div>
+                  <h2 className="text-base font-bold text-[var(--text)]">Invite</h2>
+                  <p className="mt-0.5 text-xs text-[var(--text-2)]">
+                    Share this code or link so people can join {circle.name}.
                   </p>
                 </div>
-              </div>
-            ) : (
-              <p className="text-xs text-[var(--text-2)]">Loading invite code...</p>
-            )}
-          </Card>
 
-          {/* Start a cycle now */}
-          <Card className="space-y-3">
-            <div>
-              <h2 className="text-base font-bold text-[var(--text)]">Cycle control</h2>
-              <p className="mt-0.5 text-xs text-[var(--text-2)]">
-                Start a cycle immediately instead of waiting for the scheduled morning run.
-              </p>
-            </div>
-            {cycleIsRunning ? (
-              <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-3 text-xs leading-relaxed text-[var(--text)]">
-                A cycle is running until {runningCycleUntilLabel}. The next cycle starts the
-                morning after it ends.
-              </p>
-            ) : dashboard ? (
-              <Button
-                variant="soft"
-                fullWidth
-                loading={busyAction === 'start-cycle'}
-                disabled={busyAction !== null}
-                onClick={handleStartCycleNow}
-              >
-                <Play className="h-4 w-4" aria-hidden="true" />
-                Start a cycle now
-              </Button>
-            ) : null}
-            {startCycleNotice ? (
-              <p
-                role="status"
-                className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold ${
-                  startCycleNotice.tone === 'success'
-                    ? 'border border-[var(--green-tint-border)] bg-[var(--green-tint-bg)] text-[var(--green-text)]'
-                    : 'border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] text-[var(--text)]'
-                }`}
-              >
-                {startCycleNotice.text}
-              </p>
-            ) : null}
-          </Card>
-
-          {/* Members Admin Controls */}
-          <Card className="p-0 overflow-hidden">
-            <div className="border-b border-[var(--border)] px-5 py-4">
-              <h2 className="text-base font-bold text-[var(--text)]">
-                Members ({members.length})
-              </h2>
-            </div>
-
-            <div className="divide-y divide-[var(--border)]">
-              {members.map((member) => {
-                const isMe = member.user_id === user?.id;
-                const memberBusy =
-                  busyAction === `role-${member.user_id}` ||
-                  busyAction === `status-${member.user_id}` ||
-                  busyAction === 'remove-member';
-
-                return (
-                  <div key={member.user_id} className="space-y-3 px-5 py-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <Avatar name={member.name} avatarUrl={member.avatar_url} size="sm" />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[var(--text)]">
-                            {member.name || 'Circle member'}
-                            {isMe ? ' (You)' : ''}
-                          </p>
-                          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--text-2)]">
-                            <span>{member.role === 'admin' ? 'Admin' : 'Member'}</span>
-                            {member.status === 'paused' ? (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="font-semibold text-[var(--orange-text)]">
-                                  Paused
-                                </span>
-                              </>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
+                {inviteCode ? (
+                  <div className="space-y-3">
+                    <div className="rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--card)] px-4 py-4 text-center">
+                      <p className="font-mono text-2xl font-bold tracking-[0.25em] text-[var(--text)] tabular-nums">
+                        {inviteCode}
+                      </p>
+                      <p className="mt-1 break-all text-xs text-[var(--text-2)]">{inviteUrl}</p>
                     </div>
 
-                    {!isMe ? (
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          variant="secondary"
-                          disabled={busyAction !== null}
-                          loading={busyAction === `role-${member.user_id}`}
-                          onClick={() =>
-                            handleMemberRoleChange(
-                              member,
-                              member.role === 'admin' ? 'member' : 'admin',
-                            )
-                          }
-                          className="min-h-[42px] px-3 text-xs"
-                        >
-                          <Shield
-                            className="h-3.5 w-3.5 text-[var(--link)]"
-                            aria-hidden="true"
-                          />
-                          {member.role === 'admin' ? 'Make member' : 'Make admin'}
-                        </Button>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Button variant="secondary" onClick={handleCopyInvite}>
+                        <Copy className="h-4 w-4" aria-hidden="true" />
+                        Copy
+                      </Button>
+                      <a
+                        href={whatsappShareUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-hover)] whitespace-nowrap"
+                      >
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        Share on WhatsApp
+                      </a>
+                    </div>
 
-                        <Button
-                          variant="secondary"
-                          disabled={busyAction !== null}
-                          loading={busyAction === `status-${member.user_id}`}
-                          onClick={() =>
-                            handleMemberStatusChange(
-                              member,
-                              member.status === 'active' ? 'paused' : 'active',
-                            )
-                          }
-                          className="min-h-[42px] px-3 text-xs"
-                        >
-                          {member.status === 'active' ? (
-                            <>
-                              <PauseCircle
-                                className="h-3.5 w-3.5 text-[var(--orange-text)]"
-                                aria-hidden="true"
-                              />
-                              Pause
-                            </>
-                          ) : (
-                            <>
-                              <PlayCircle
-                                className="h-3.5 w-3.5 text-[var(--green-text)]"
-                                aria-hidden="true"
-                              />
-                              Resume
-                            </>
-                          )}
-                        </Button>
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 text-center">
+                      <Button
+                        variant="ghost"
+                        fullWidth
+                        disabled={busyAction !== null}
+                        onClick={() => setConfirmRegenOpen(true)}
+                        className="min-h-[44px] text-xs"
+                      >
+                        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        Make a new code
+                      </Button>
+                      <p className="mt-1 text-[11px] text-[var(--text-2)]">
+                        The old code will stop working.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-2)]">Loading invite code...</p>
+                )}
+              </Card>
 
-                        <Button
-                          variant="ghost"
-                          disabled={busyAction !== null || memberBusy}
-                          onClick={() => {
-                            setRemoveError(null);
-                            setConfirmRemoveMember(member);
-                          }}
-                          className="min-h-[42px] border border-[var(--border-strong)] px-3 text-xs text-[var(--text)]"
-                        >
-                          <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
-                          Remove
-                        </Button>
-                      </div>
+              {/* Start a cycle now */}
+              <Card className="space-y-3">
+                <div>
+                  <h2 className="text-base font-bold text-[var(--text)]">Cycle control</h2>
+                  <p className="mt-0.5 text-xs text-[var(--text-2)]">
+                    Start a cycle immediately instead of waiting for the scheduled morning run.
+                  </p>
+                </div>
+                {cycleIsRunning ? (
+                  <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-3 text-xs leading-relaxed text-[var(--text)]">
+                    A cycle is running until {runningCycleUntilLabel}. The next cycle starts the
+                    morning after it ends.
+                  </p>
+                ) : dashboard ? (
+                  <div className="space-y-2">
+                    <Button
+                      variant="soft"
+                      fullWidth
+                      loading={busyAction === 'start-cycle'}
+                      disabled={busyAction !== null}
+                      onClick={handleStartCycleNow}
+                    >
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                      Start a cycle now
+                    </Button>
+                    {circle.cycle === 'daily' ? (
+                      <p className="text-xs text-[var(--text-2)]">
+                        This cycle ends at midnight tonight.
+                      </p>
                     ) : null}
                   </div>
-                );
-              })}
-            </div>
-          </Card>
+                ) : null}
+                {startCycleNotice ? (
+                  <p
+                    role="status"
+                    className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold ${
+                      startCycleNotice.tone === 'success'
+                        ? 'border border-[var(--green-tint-border)] bg-[var(--green-tint-bg)] text-[var(--green-text)]'
+                        : 'border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] text-[var(--text)]'
+                    }`}
+                  >
+                    {startCycleNotice.text}
+                  </p>
+                ) : null}
+              </Card>
 
-          {/* Circle Settings Form */}
-          <Card>
-            <form onSubmit={handleSaveSettings} className="space-y-4">
-              <div>
-                <h2 className="text-base font-bold text-[var(--text)]">Circle settings</h2>
-                <p className="mt-1 rounded-2xl border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]">
-                  Change how Gees are confirmed between cycles, not in the middle of one.
-                </p>
-              </div>
+              {/* Members Admin Controls */}
+              <Card className="p-0 overflow-hidden">
+                <div className="border-b border-[var(--border)] px-5 py-4">
+                  <h2 className="text-base font-bold text-[var(--text)]">
+                    Members ({members.length})
+                  </h2>
+                </div>
 
-              <div>
-                <label
-                  htmlFor="edit-circle-name"
-                  className="block text-xs font-semibold text-[var(--text)]"
-                >
-                  Circle name
-                </label>
-                <input
-                  id="edit-circle-name"
-                  type="text"
-                  required
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="mt-1 min-h-[48px] w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 text-sm text-[var(--text)] focus:border-[var(--link)] focus:bg-[var(--card)] focus:outline-none"
-                />
-              </div>
+                {members.length === 0 ? (
+                  <p className="px-5 py-4 text-xs text-[var(--text-2)]">No members found.</p>
+                ) : (
+                  <div className="divide-y divide-[var(--border)]">
+                    {members.map((member) => {
+                      const isMe = member.user_id === user?.id;
+                      const memberBusy =
+                        busyAction === `role-${member.user_id}` ||
+                        busyAction === `status-${member.user_id}` ||
+                        busyAction === 'remove-member';
 
-              <div>
-                <span className="block text-xs font-semibold text-[var(--text)]">Type</span>
-                <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  {CIRCLE_TYPES.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setEditType(t)}
-                      className={`min-h-[44px] rounded-2xl px-2 text-xs font-semibold transition-colors ${
-                        editType === t
-                          ? 'bg-[var(--primary)] text-white'
-                          : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
-                      }`}
+                      return (
+                        <div key={member.user_id} className="space-y-3 px-5 py-4">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <Avatar name={member.name} avatarUrl={member.avatar_url} size="sm" />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-[var(--text)]">
+                                  {member.name || 'Circle member'}
+                                  {isMe ? ' (You)' : ''}
+                                </p>
+                                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--text-2)]">
+                                  <span>{member.role === 'admin' ? 'Admin' : 'Member'}</span>
+                                  {member.status === 'paused' ? (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <span className="font-semibold text-[var(--orange-text)]">
+                                        Paused
+                                      </span>
+                                    </>
+                                  ) : null}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {!isMe ? (
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                variant="secondary"
+                                disabled={busyAction !== null}
+                                loading={busyAction === `role-${member.user_id}`}
+                                onClick={() =>
+                                  handleMemberRoleChange(
+                                    member,
+                                    member.role === 'admin' ? 'member' : 'admin',
+                                  )
+                                }
+                                className="min-h-[42px] px-3 text-xs"
+                              >
+                                <Shield
+                                  className="h-3.5 w-3.5 text-[var(--link)]"
+                                  aria-hidden="true"
+                                />
+                                {member.role === 'admin' ? 'Make member' : 'Make admin'}
+                              </Button>
+
+                              <Button
+                                variant="secondary"
+                                disabled={busyAction !== null}
+                                loading={busyAction === `status-${member.user_id}`}
+                                onClick={() =>
+                                  handleMemberStatusChange(
+                                    member,
+                                    member.status === 'active' ? 'paused' : 'active',
+                                  )
+                                }
+                                className="min-h-[42px] px-3 text-xs"
+                              >
+                                {member.status === 'active' ? (
+                                  <>
+                                    <PauseCircle
+                                      className="h-3.5 w-3.5 text-[var(--orange-text)]"
+                                      aria-hidden="true"
+                                    />
+                                    Pause
+                                  </>
+                                ) : (
+                                  <>
+                                    <PlayCircle
+                                      className="h-3.5 w-3.5 text-[var(--green-text)]"
+                                      aria-hidden="true"
+                                    />
+                                    Resume
+                                  </>
+                                )}
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                disabled={busyAction !== null || memberBusy}
+                                onClick={() => {
+                                  setRemoveError(null);
+                                  setConfirmRemoveMember(member);
+                                }}
+                                className="min-h-[42px] border border-[var(--border-strong)] px-3 text-xs text-[var(--text)]"
+                              >
+                                <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
+                                Remove
+                              </Button>
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+
+              {/* Circle Settings Form */}
+              <Card>
+                <form onSubmit={handleSaveSettings} className="space-y-4">
+                  <div>
+                    <h2 className="text-base font-bold text-[var(--text)]">Circle settings</h2>
+                    <p className="mt-1 rounded-2xl border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]">
+                      Change how Gees are confirmed between cycles, not in the middle of one.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="edit-circle-name"
+                      className="block text-xs font-semibold text-[var(--text)]"
                     >
-                      {CIRCLE_TYPE_LABELS[t]}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                      Circle name
+                    </label>
+                    <input
+                      id="edit-circle-name"
+                      type="text"
+                      required
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="mt-1 min-h-[48px] w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 text-sm text-[var(--text)] focus:border-[var(--link)] focus:bg-[var(--card)] focus:outline-none"
+                    />
+                  </div>
 
-              <div>
-                <span className="block text-xs font-semibold text-[var(--text)]">Cycle</span>
-                <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  {CIRCLE_CYCLES.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setEditCycle(c)}
-                      className={`min-h-[44px] rounded-2xl px-2 text-xs font-semibold transition-colors ${
-                        editCycle === c
-                          ? 'bg-[var(--primary)] text-white'
-                          : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
-                      }`}
-                    >
-                      {CIRCLE_CYCLE_LABELS[c]}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                  <div>
+                    <span className="block text-xs font-semibold text-[var(--text)]">Type</span>
+                    <div className="mt-1.5 grid grid-cols-3 gap-2">
+                      {CIRCLE_TYPES.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setEditType(t)}
+                          className={`min-h-[44px] rounded-2xl px-2 text-xs font-semibold transition-colors ${
+                            editType === t
+                              ? 'bg-[var(--primary)] text-white'
+                              : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
+                          }`}
+                        >
+                          {CIRCLE_TYPE_LABELS[t]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-              <div>
-                <span className="block text-xs font-semibold text-[var(--text)]">Gees per cycle</span>
-                <div className="mt-1.5 grid grid-cols-4 gap-2">
-                  {[1, 2, 3, 4].map((n) => {
-                    const disabledChoice = n > maxSettingsGeesPerCycle;
-                    const active = Math.min(editGeesPerCycle, maxSettingsGeesPerCycle) === n;
-                    return (
-                      <button
-                        key={n}
-                        type="button"
-                        disabled={disabledChoice}
-                        onClick={() => setEditGeesPerCycle(n)}
-                        className={`min-h-[44px] rounded-2xl text-sm font-bold tabular-nums transition-colors ${
-                          active
-                            ? 'bg-[var(--primary)] text-white'
-                            : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
-                        } disabled:cursor-not-allowed disabled:opacity-40`}
-                      >
-                        {n}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-2)]">
-                  Each person reaches out to this many different people each cycle.{' '}
-                  {settingsMemberCount >= 2 ? (
-                    <>
-                      A Circle of {settingsMemberCount} people with{' '}
-                      {Math.min(editGeesPerCycle, maxSettingsGeesPerCycle)}{' '}
-                      {Math.min(editGeesPerCycle, maxSettingsGeesPerCycle) === 1 ? 'Gee' : 'Gees'}{' '}
-                      each makes{' '}
-                      {settingsMemberCount * Math.min(editGeesPerCycle, maxSettingsGeesPerCycle)}{' '}
-                      connections. With a small group, start with 1 or 2. Since each Gee must be a
-                      different person, the maximum right now is {maxSettingsGeesPerCycle} (
-                      {settingsMemberCount} members minus 1).
-                    </>
-                  ) : (
-                    <>
-                      With a small group, start with 1 or 2. Since each Gee must be a different
-                      person, the maximum is the number of members minus 1 (up to 4), so invite more
-                      people before raising this.
-                    </>
-                  )}
-                </p>
-              </div>
-
-              <div>
-                <span className="block text-xs font-semibold text-[var(--text)]">
-                  Accepted ways to connect
-                </span>
-                <div className="mt-1.5 grid grid-cols-2 gap-2">
-                  {INTERACTION_TYPES.map((item) => {
-                    const active = editAcceptedTypes.includes(item);
-                    return (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => toggleEditAcceptedType(item)}
-                        className={`min-h-[44px] rounded-2xl px-3 text-xs font-semibold transition-colors ${
-                          active
-                            ? 'border border-[var(--link)] bg-[var(--blue-tint-bg)] text-[var(--text)]'
-                            : 'border border-[var(--border)] bg-[var(--card)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)]'
-                        }`}
-                      >
-                        {INTERACTION_TYPE_LABELS[item]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <span className="block text-xs font-semibold text-[var(--text)]">
-                  Verification method
-                </span>
-                <div className="mt-1.5 space-y-2">
-                  {VERIFICATION_METHODS.map((method) => (
-                    <button
-                      key={method}
-                      type="button"
-                      onClick={() => setEditVerification(method)}
-                      className={`w-full rounded-2xl border p-3 text-left transition-colors ${
-                        editVerification === method
-                          ? 'border-[var(--link)] bg-[var(--blue-tint-bg)]'
-                          : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--surface-elevated)]'
-                      }`}
-                    >
-                      <p className="text-xs font-semibold text-[var(--text)]">
-                        {VERIFICATION_DESCRIPTIONS[method]}
+                  <div>
+                    <span className="block text-xs font-semibold text-[var(--text)]">Cycle</span>
+                    <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {CIRCLE_CYCLES.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setEditCycle(c)}
+                          className={`min-h-[44px] rounded-2xl px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                            editCycle === c
+                              ? 'bg-[var(--primary)] text-white'
+                              : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
+                          }`}
+                        >
+                          {CIRCLE_CYCLE_LABELS[c]}
+                        </button>
+                      ))}
+                    </div>
+                    {editCycle === 'daily' ? (
+                      <p className="mt-2 text-xs leading-relaxed text-[var(--text-2)]">
+                        A new Gee is assigned every morning and ends at midnight. One Gee per cycle
+                        is usually plenty.
                       </p>
-                    </button>
-                  ))}
-                </div>
-              </div>
+                    ) : null}
+                  </div>
 
-              <Button
-                type="submit"
-                fullWidth
-                loading={busyAction === 'save-settings'}
-                disabled={busyAction !== null}
-              >
-                <Check className="h-4 w-4" aria-hidden="true" />
-                {busyAction === 'save-settings' ? 'Saving...' : 'Save Circle settings'}
-              </Button>
-            </form>
-          </Card>
+                  <div>
+                    <span className="block text-xs font-semibold text-[var(--text)]">
+                      Gees per cycle
+                    </span>
+                    <div className="mt-1.5 grid grid-cols-4 gap-2">
+                      {[1, 2, 3, 4].map((n) => {
+                        const disabledChoice = n > maxSettingsGeesPerCycle;
+                        const active = Math.min(editGeesPerCycle, maxSettingsGeesPerCycle) === n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            disabled={disabledChoice}
+                            onClick={() => setEditGeesPerCycle(n)}
+                            className={`min-h-[44px] rounded-2xl text-sm font-bold tabular-nums transition-colors ${
+                              active
+                                ? 'bg-[var(--primary)] text-white'
+                                : 'border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
+                            } disabled:cursor-not-allowed disabled:opacity-40`}
+                          >
+                            {n}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-2)]">
+                      Each person reaches out to this many different people each cycle.{' '}
+                      {settingsMemberCount >= 2 ? (
+                        <>
+                          A Circle of {settingsMemberCount} people with{' '}
+                          {Math.min(editGeesPerCycle, maxSettingsGeesPerCycle)}{' '}
+                          {Math.min(editGeesPerCycle, maxSettingsGeesPerCycle) === 1
+                            ? 'Gee'
+                            : 'Gees'}{' '}
+                          each makes{' '}
+                          {settingsMemberCount * Math.min(editGeesPerCycle, maxSettingsGeesPerCycle)}{' '}
+                          connections. With a small group, start with 1 or 2. Since each Gee must be
+                          a different person, the maximum right now is {maxSettingsGeesPerCycle} (
+                          {settingsMemberCount} members minus 1).
+                        </>
+                      ) : (
+                        <>
+                          With a small group, start with 1 or 2. Since each Gee must be a different
+                          person, the maximum is the number of members minus 1 (up to 4), so invite
+                          more people before raising this.
+                        </>
+                      )}
+                    </p>
+                  </div>
+
+                  <div>
+                    <span className="block text-xs font-semibold text-[var(--text)]">
+                      Accepted ways to connect
+                    </span>
+                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                      {INTERACTION_TYPES.map((item) => {
+                        const active = editAcceptedTypes.includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleEditAcceptedType(item)}
+                            className={`min-h-[44px] rounded-2xl px-3 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'border border-[var(--link)] bg-[var(--blue-tint-bg)] text-[var(--text)]'
+                                : 'border border-[var(--border)] bg-[var(--card)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)]'
+                            }`}
+                          >
+                            {INTERACTION_TYPE_LABELS[item]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block text-xs font-semibold text-[var(--text)]">
+                      Verification method
+                    </span>
+                    <div className="mt-1.5 space-y-2">
+                      {VERIFICATION_METHODS.map((method) => (
+                        <button
+                          key={method}
+                          type="button"
+                          onClick={() => setEditVerification(method)}
+                          className={`w-full rounded-2xl border p-3 text-left transition-colors ${
+                            editVerification === method
+                              ? 'border-[var(--link)] bg-[var(--blue-tint-bg)]'
+                              : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--surface-elevated)]'
+                          }`}
+                        >
+                          <p className="text-xs font-semibold text-[var(--text)]">
+                            {VERIFICATION_DESCRIPTIONS[method]}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    fullWidth
+                    loading={busyAction === 'save-settings'}
+                    disabled={busyAction !== null}
+                  >
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    {busyAction === 'save-settings' ? 'Saving...' : 'Save Circle settings'}
+                  </Button>
+                </form>
+              </Card>
+            </>
+          )}
         </div>
       ) : null}
 

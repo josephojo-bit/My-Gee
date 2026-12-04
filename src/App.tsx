@@ -116,10 +116,21 @@ function MyGeeRoutes() {
     if (user && isProfileComplete) {
       void loadCircles();
       void loadUnreadCount();
+      const handleFocus = () => {
+        if (document.visibilityState === 'visible') {
+          void loadUnreadCount();
+        }
+      };
+      window.addEventListener('focus', handleFocus);
+      document.addEventListener('visibilitychange', handleFocus);
       const intervalId = window.setInterval(() => {
         void loadUnreadCount();
       }, 60000);
-      return () => window.clearInterval(intervalId);
+      return () => {
+        window.removeEventListener('focus', handleFocus);
+        document.removeEventListener('visibilitychange', handleFocus);
+        window.clearInterval(intervalId);
+      };
     } else {
       setCircles([]);
       setUnreadCount(0);
@@ -205,7 +216,9 @@ function MyGeeRoutes() {
     return <Navigate to={`/join/${encodeURIComponent(savedInvite)}`} replace />;
   }
 
-  const circleMatch = matchPath('/circles/:circleId', pathname);
+  const circleMatch =
+    matchPath('/circles/:circleId/:tab', pathname) ??
+    matchPath('/circles/:circleId', pathname);
   const isJoinRoute = pathname === '/join' || Boolean(joinMatch);
   const isConfirmRoute = Boolean(matchPath('/gee/:assignmentId/confirm', pathname));
   const isCodeRoute = Boolean(matchPath('/gee/:assignmentId/code', pathname));
@@ -260,6 +273,16 @@ function MyGeeRoutes() {
         />
         <Route
           path="/circles/:circleId"
+          element={
+            <CircleDetailScreen
+              circles={circles}
+              circlesLoading={circlesLoading}
+              onReloadCircles={loadCircles}
+            />
+          }
+        />
+        <Route
+          path="/circles/:circleId/:tab"
           element={
             <CircleDetailScreen
               circles={circles}

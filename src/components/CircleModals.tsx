@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Check, Copy, MessageCircle, Play} from 'lucide-react';
 import {
+  CIRCLE_CYCLES,
   CIRCLE_CYCLE_LABELS,
   CIRCLE_TYPE_LABELS,
   INTERACTION_TYPE_LABELS,
@@ -19,7 +20,6 @@ import {useToast} from './Toast';
 import {BottomSheet, Button} from './UiPrimitives';
 
 const CIRCLE_TYPES: CircleType[] = ['friends', 'family', 'church', 'alumni', 'work', 'other'];
-const CIRCLE_CYCLES: CircleCycle[] = ['weekly', 'biweekly', 'monthly'];
 const INTERACTION_TYPES: InteractionType[] = ['call', 'chat', 'voice_video', 'in_person'];
 const VERIFICATION_METHODS: VerificationMethod[] = ['self', 'recipient', 'code'];
 
@@ -220,6 +220,9 @@ export function CreateCircleSheet({
                   <Play className="h-4 w-4" aria-hidden="true" />
                   Start the first cycle now
                 </Button>
+                {cycle === 'daily' ? (
+                  <p className="text-xs text-[var(--text-2)]">This cycle ends at midnight tonight.</p>
+                ) : null}
                 <p className="text-xs text-[var(--text-2)]">Otherwise it starts tomorrow morning.</p>
               </>
             )}
@@ -282,7 +285,7 @@ export function CreateCircleSheet({
 
         <div>
           <span className="block text-sm font-semibold text-[var(--text)]">Cycle</span>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CIRCLE_CYCLES.map((c) => {
               const active = cycle === c;
               return (
@@ -301,6 +304,12 @@ export function CreateCircleSheet({
               );
             })}
           </div>
+          {cycle === 'daily' ? (
+            <p className="mt-2 text-xs leading-relaxed text-[var(--text-2)]">
+              A new Gee is assigned every morning and ends at midnight. One Gee per cycle is usually
+              plenty.
+            </p>
+          ) : null}
         </div>
 
         <div>

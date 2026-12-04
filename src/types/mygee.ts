@@ -1,5 +1,5 @@
 export type CircleType = 'friends' | 'family' | 'church' | 'alumni' | 'work' | 'other';
-export type CircleCycle = 'weekly' | 'biweekly' | 'monthly';
+export type CircleCycle = 'daily' | 'every_3_days' | 'weekly' | 'biweekly' | 'monthly';
 export type InteractionType = 'call' | 'chat' | 'voice_video' | 'in_person';
 export type VerificationMethod = 'self' | 'recipient' | 'code';
 export type MemberRole = 'admin' | 'member';

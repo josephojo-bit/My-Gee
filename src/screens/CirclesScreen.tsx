@@ -3,7 +3,8 @@ import {ChevronRight, Plus, UserPlus, Users} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
 import {CreateCircleSheet} from '../components/CircleModals';
 import {Button, EmptyState, ErrorState, LoadingState, StatusChip} from '../components/UiPrimitives';
-import {CIRCLE_TYPE_LABELS} from '../lib/labels';
+import {getRememberedCircleTab} from '../lib/circleTabMemory';
+import {CIRCLE_CYCLE_LABELS, CIRCLE_TYPE_LABELS} from '../lib/labels';
 import type {MyCircle} from '../types/mygee';
 
 export function CirclesScreen({
@@ -72,7 +73,14 @@ export function CirclesScreen({
             <button
               key={circle.circle_id}
               type="button"
-              onClick={() => navigate(`/circles/${circle.circle_id}`)}
+              onClick={() =>
+                navigate(
+                  `/circles/${circle.circle_id}/${getRememberedCircleTab(
+                    circle.circle_id,
+                    circle.my_role === 'admin',
+                  )}`,
+                )
+              }
               className="flex min-h-[84px] w-full items-center justify-between gap-4 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-5 text-left transition-colors hover:border-[var(--link)] hover:bg-[var(--surface-elevated)] active:scale-[0.995]"
             >
               <div className="min-w-0 flex-1">
@@ -85,6 +93,8 @@ export function CirclesScreen({
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-2)]">
                   <span>{CIRCLE_TYPE_LABELS[circle.type]}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{CIRCLE_CYCLE_LABELS[circle.cycle]}</span>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">
                     {circle.member_count} {circle.member_count === 1 ? 'member' : 'members'}

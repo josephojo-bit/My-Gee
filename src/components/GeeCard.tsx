@@ -3,6 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {
   INTERACTION_TYPE_LABELS,
   formatCycleRange,
+  formatShortDayMonth,
   getFriendlyGeeStatus,
 } from '../lib/labels';
 import type {GeeAssignment, InteractionType} from '../types/mygee';
@@ -19,7 +20,13 @@ export function GeeCard({gee, circleName}: GeeCardProps) {
   const navigate = useNavigate();
   const displayName = gee.other_name?.trim() || 'Circle member';
   const statusMeta = getFriendlyGeeStatus(gee.status);
-  const cycleRange = formatCycleRange(gee.cycle_start, gee.cycle_end);
+  const isEarlierPendingIncoming =
+    !gee.cycle_is_current &&
+    gee.direction === 'incoming' &&
+    gee.status === 'pending_confirmation';
+  const cycleRange = isEarlierPendingIncoming && gee.cycle_end
+    ? `From ${formatShortDayMonth(gee.cycle_end)}`
+    : formatCycleRange(gee.cycle_start, gee.cycle_end, {isCurrent: gee.cycle_is_current});
 
   const canConnect =
     gee.direction === 'outgoing' &&
