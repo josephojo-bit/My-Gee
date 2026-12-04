@@ -3,10 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import type {Session, User} from '@supabase/supabase-js';
+import {loginOneSignal, logoutOneSignal} from '../lib/oneSignal';
 import {isSupabaseConfigured, supabase} from '../lib/supabase';
 import type {UserProfile, UserProfilePrivate} from '../types/mygee';
 
@@ -32,6 +34,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
   const [profilePrivate, setProfilePrivate] = useState<UserProfilePrivate | null>(null);
   const [profileLoading, setProfileLoading] = useState<boolean>(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const oneSignalUserIdRef = useRef<string | null>(null);
 
   const loadProfileForUser = useCallback(async (userId: string) => {
     setProfileLoading(true);
@@ -112,6 +115,17 @@ export function AuthProvider({children}: {children: ReactNode}) {
     };
   }, [loadProfileForUser]);
 
+  useEffect(() => {
+    const nextUserId = session?.user?.id ?? null;
+    if (nextUserId && oneSignalUserIdRef.current !== nextUserId) {
+      oneSignalUserIdRef.current = nextUserId;
+      void loginOneSignal(nextUserId);
+    } else if (!nextUserId && oneSignalUserIdRef.current !== null) {
+      oneSignalUserIdRef.current = null;
+      void logoutOneSignal();
+    }
+  }, [session?.user?.id]);
+
   const refreshProfile = useCallback(async () => {
     if (session?.user?.id) {
       await loadProfileForUser(session.user.id);
@@ -119,6 +133,8 @@ export function AuthProvider({children}: {children: ReactNode}) {
   }, [loadProfileForUser, session?.user?.id]);
 
   const signOut = useCallback(async () => {
+    oneSignalUserIdRef.current = null;
+    void logoutOneSignal();
     await supabase.auth.signOut();
     setSession(null);
     setProfile(null);

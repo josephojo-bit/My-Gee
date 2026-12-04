@@ -1,4 +1,6 @@
-const CACHE_NAME = 'my-gee-static-v4';
+importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
+
+const CACHE_NAME = 'my-gee-static-v5';
 const STATIC_SHELL = [
   '/',
   '/index.html',

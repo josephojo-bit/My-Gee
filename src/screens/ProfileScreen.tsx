@@ -2,10 +2,13 @@ import {useEffect, useState} from 'react';
 import {
   AlertCircle,
   Bell,
+  BellRing,
   Check,
   LogOut,
   Moon,
   Pencil,
+  PlusSquare,
+  Share,
   ShieldCheck,
   Smartphone,
   Sun,
@@ -15,6 +18,7 @@ import {InstallAppCard} from '../components/InstallPromptBanner';
 import {useTheme, type ThemePreference} from '../components/ThemeContext';
 import {useToast} from '../components/Toast';
 import {Avatar, BrandMark, Button, Card} from '../components/UiPrimitives';
+import {usePushNotifications} from '../hooks/usePushNotifications';
 import {normalizeNigerianInput, toLocalNigerianFormat} from '../lib/phone';
 import {callRpc} from '../lib/rpc';
 
@@ -43,6 +47,13 @@ export function ProfileScreen({
   const {user, profile, profilePrivate, refreshProfile, signOut} = useAuth();
   const {preference, setPreference} = useTheme();
   const {showError, showSuccess} = useToast();
+  const {
+    status: pushStatus,
+    requesting: requestingPush,
+    isIOS,
+    isInstalled,
+    turnOnNotifications,
+  } = usePushNotifications(user?.id);
 
   const initialName =
     profile?.name ||
@@ -395,6 +406,80 @@ export function ProfileScreen({
             />
           </button>
         </div>
+      </Card>
+
+      <Card className="space-y-3.5">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--blue-tint-bg)] text-[var(--link)]">
+            <BellRing className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-bold text-[var(--text)]">Phone notifications</h2>
+            <p className="mt-0.5 text-xs text-[var(--text-2)]">
+              Get a gentle nudge on your phone before a cycle ends
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs">
+          <span className="font-medium text-[var(--text-2)]">Status</span>
+          <span
+            className={`font-bold ${
+              pushStatus === 'on'
+                ? 'text-[var(--green-text)]'
+                : pushStatus === 'blocked'
+                  ? 'text-[var(--orange-text)]'
+                  : 'text-[var(--text)]'
+            }`}
+          >
+            {pushStatus === 'on'
+              ? 'On'
+              : pushStatus === 'off'
+                ? 'Off'
+                : pushStatus === 'blocked'
+                  ? 'Blocked'
+                  : 'Not supported'}
+          </span>
+        </div>
+
+        {pushStatus === 'blocked' ? (
+          <p className="text-xs leading-relaxed text-[var(--text-2)]">
+            Turn it on in your phone or browser settings
+          </p>
+        ) : null}
+
+        {isIOS && !isInstalled ? (
+          <div className="rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] p-3.5">
+            <p className="flex flex-wrap items-center gap-1 text-xs leading-relaxed text-[var(--text)]">
+              <span>Tap</span>
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-0.5 font-semibold text-[var(--text)]">
+                <Share className="h-3.5 w-3.5 text-[var(--link)]" aria-hidden="true" />
+                Share
+              </span>
+              <span>, then</span>
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-0.5 font-semibold text-[var(--text)]">
+                <PlusSquare className="h-3.5 w-3.5 text-[var(--link)]" aria-hidden="true" />
+                Add to Home Screen
+              </span>
+              <span>, then open My Gee from your home screen and turn notifications on</span>
+            </p>
+          </div>
+        ) : pushStatus === 'off' ? (
+          <Button
+            fullWidth
+            loading={requestingPush}
+            disabled={requestingPush}
+            onClick={async () => {
+              const next = await turnOnNotifications();
+              if (next === 'on') {
+                showSuccess('Phone notifications turned on.');
+              }
+            }}
+          >
+            <BellRing className="h-4 w-4" aria-hidden="true" />
+            {requestingPush ? 'Turning on...' : 'Turn on notifications'}
+          </Button>
+        ) : null}
       </Card>
 
       <InstallAppCard />
