@@ -10,7 +10,6 @@ import {
   Video,
 } from 'lucide-react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
-import {useAuth} from '../components/AuthContext';
 import {GeeSuccessView} from '../components/GeeSuccessView';
 import {useToast} from '../components/Toast';
 import {
@@ -59,7 +58,6 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
   const {assignmentId = ''} = useParams<{assignmentId: string}>();
   const location = useLocation();
   const navigate = useNavigate();
-  const {profile} = useAuth();
   const {showError} = useToast();
 
   const routeState = (location.state as ConnectRouteState | null) ?? null;
@@ -212,7 +210,6 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
   }
 
   const otherName = gee.other_name?.trim() || 'your Gee';
-  const myName = profile?.name?.trim() || 'me';
   const acceptedTypes: InteractionType[] =
     circle.accepted_types.length > 0
       ? circle.accepted_types
@@ -222,8 +219,7 @@ export function ConnectGeeScreen({circles}: {circles: MyCircle[]}) {
     return <GeeSuccessView circleId={circle.circle_id} otherName={otherName} direction="outgoing" />;
   }
 
-  const prefilledMessage = `Hi ${otherName}, it's ${myName} from ${circle.name}. Thinking of you, how are you doing?`;
-  const {whatsappUrl, telUrl} = buildPhoneLinks(gee.other_whatsapp, prefilledMessage);
+  const {whatsappUrl, telUrl} = buildPhoneLinks(gee.other_whatsapp);
 
   const launchExternalLink = (href: string, newTab: boolean) => {
     const link = document.createElement('a');
