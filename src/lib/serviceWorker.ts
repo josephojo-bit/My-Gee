@@ -3,16 +3,8 @@ export function registerServiceWorker(): void {
     return;
   }
 
-  // Keep preview/dev free of stale cached Vite CSS/modules
+  // In dev, avoid eager static caching; OneSignal manages /sw.js if push is used.
   if (import.meta.env.DEV) {
-    navigator.serviceWorker
-      .getRegistrations()
-      .then((registrations) => {
-        for (const registration of registrations) {
-          void registration.unregister();
-        }
-      })
-      .catch(() => undefined);
     return;
   }
 

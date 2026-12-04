@@ -50,6 +50,7 @@ export function ProfileScreen({
   const {
     status: pushStatus,
     requesting: requestingPush,
+    error: pushError,
     isIOS,
     isInstalled,
     turnOnNotifications,
@@ -448,6 +449,19 @@ export function ProfileScreen({
           </p>
         ) : null}
 
+        {pushError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
+              aria-hidden="true"
+            />
+            <span>{pushError}</span>
+          </div>
+        ) : null}
+
         {isIOS && !isInstalled ? (
           <div className="rounded-2xl border border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] p-3.5">
             <p className="flex flex-wrap items-center gap-1 text-xs leading-relaxed text-[var(--text)]">
@@ -470,8 +484,10 @@ export function ProfileScreen({
             loading={requestingPush}
             disabled={requestingPush}
             onClick={async () => {
-              const next = await turnOnNotifications();
-              if (next === 'on') {
+              const outcome = await turnOnNotifications();
+              if (outcome.error) {
+                showError(outcome.error);
+              } else if (outcome.status === 'on') {
                 showSuccess('Phone notifications turned on.');
               }
             }}

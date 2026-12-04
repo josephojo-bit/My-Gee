@@ -37,7 +37,7 @@ export function GeeSuccessView({
 }) {
   const navigate = useNavigate();
   const {user} = useAuth();
-  const {showSuccess} = useToast();
+  const {showError, showSuccess} = useToast();
   const {
     status: pushStatus,
     requesting: requestingPush,
@@ -171,9 +171,11 @@ export function GeeSuccessView({
               disabled={requestingPush}
               onClick={async () => {
                 markPromptedPush();
-                const next = await turnOnNotifications();
+                const outcome = await turnOnNotifications();
                 setPromptDismissed(true);
-                if (next === 'on') {
+                if (outcome.error) {
+                  showError(outcome.error);
+                } else if (outcome.status === 'on') {
                   showSuccess('Phone notifications turned on.');
                 }
               }}
