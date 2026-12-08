@@ -51,10 +51,13 @@ export function ProfileScreen({
     status: pushStatus,
     requesting: requestingPush,
     error: pushError,
+    details: pushDetails,
     isIOS,
     isInstalled,
     turnOnNotifications,
   } = usePushNotifications(user?.id);
+
+  const [showPushDetails, setShowPushDetails] = useState(false);
 
   const initialName =
     profile?.name ||
@@ -449,16 +452,72 @@ export function ProfileScreen({
           </p>
         ) : null}
 
-        {pushError ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]"
-          >
-            <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
-              aria-hidden="true"
-            />
-            <span>{pushError}</span>
+        {pushError || pushDetails ? (
+          <div className="space-y-2">
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]"
+            >
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p>{pushError || 'Could not turn on notifications right now.'}</p>
+                {pushDetails ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowPushDetails((prev) => !prev)}
+                    className="text-xs font-semibold text-[var(--link)] underline underline-offset-2"
+                  >
+                    {showPushDetails ? 'Hide details' : 'Show details'}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {showPushDetails && pushDetails ? (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-xs leading-relaxed text-[var(--text-2)] break-words">
+                <dl className="space-y-1.5">
+                  <div>
+                    <dt className="font-semibold text-[var(--text)]">Error message</dt>
+                    <dd className="font-mono text-[11px]">{pushDetails.rawError}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-[var(--text)]">Current page address</dt>
+                    <dd className="font-mono text-[11px]">{pushDetails.origin}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-[var(--text)]">Browser support</dt>
+                    <dd>
+                      Service workers: {pushDetails.supportsServiceWorkers ? 'Yes' : 'No'} ·
+                      Notifications: {pushDetails.supportsNotifications ? 'Yes' : 'No'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-[var(--text)]">Service worker registered</dt>
+                    <dd className="font-mono text-[11px]">
+                      {pushDetails.serviceWorkerRegistered
+                        ? `Yes (${pushDetails.serviceWorkerScriptUrls.join(', ') || 'URL unavailable'})`
+                        : 'No'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-[var(--text)]">
+                      /OneSignalSDKWorker.js fetch
+                    </dt>
+                    <dd className="font-mono text-[11px]">
+                      {pushDetails.oneSignalWorkerStatus} · Content-Type:{' '}
+                      {pushDetails.oneSignalWorkerContentType}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-[var(--text)]">Config App ID empty</dt>
+                    <dd>{pushDetails.appIdEmpty ? 'Yes' : 'No'}</dd>
+                  </div>
+                </dl>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
