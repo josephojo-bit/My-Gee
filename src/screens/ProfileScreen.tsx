@@ -500,17 +500,6 @@ export function ProfileScreen({
           <span className="text-xs leading-relaxed text-[var(--text)]">{CONSENT_LABEL}</span>
         </label>
 
-        <p className="text-xs leading-relaxed text-[var(--text-2)]">
-          By continuing you agree to the{' '}
-          <Link
-            to="/privacy"
-            className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
-          >
-            privacy notice
-          </Link>
-          . Your WhatsApp number is only shown to the person assigned to contact you.
-        </p>
-
         <Button type="submit" fullWidth loading={saving} className="min-h-[50px]">
           <Check className="h-4 w-4" aria-hidden="true" />
           {saving ? 'Saving...' : onboardingMode ? 'Save and continue' : 'Save changes'}

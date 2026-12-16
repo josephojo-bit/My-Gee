@@ -510,25 +510,23 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
               </Button>
             </form>
 
-            {mode === 'signin' ? (
-              <div className="mt-4 border-t border-[var(--border)] pt-3.5 text-center text-xs text-[var(--text-2)]">
-                <Link
-                  to="/privacy"
-                  className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
-                >
-                  Privacy notice
-                </Link>
-                <span className="mx-2 text-[var(--border-strong)]" aria-hidden="true">
-                  ·
-                </span>
-                <Link
-                  to="/terms"
-                  className="font-medium text-[var(--text-2)] hover:text-[var(--text)] hover:underline"
-                >
-                  Terms
-                </Link>
-              </div>
-            ) : null}
+            <div className="mt-4 border-t border-[var(--border)] pt-3.5 text-center text-xs text-[var(--text-2)]">
+              <Link
+                to="/privacy"
+                className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+              >
+                Privacy notice
+              </Link>
+              <span className="mx-2 text-[var(--border-strong)]" aria-hidden="true">
+                ·
+              </span>
+              <Link
+                to="/terms"
+                className="font-medium text-[var(--text-2)] hover:text-[var(--text)] hover:underline"
+              >
+                Terms
+              </Link>
+            </div>
           </Card>
         )}
       </div>
