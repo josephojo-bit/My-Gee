@@ -585,7 +585,8 @@ export function HomeScreen({
                   progressPercent === 100 ? 'text-[var(--green-text)]' : 'text-[var(--link)]'
                 }`}
               >
-                {confirmedOutgoingCount} of {totalOutgoingCount} of your Gees connected
+                {confirmedOutgoingCount} of {totalOutgoingCount}{' '}
+                {totalOutgoingCount === 1 ? 'Gee' : 'Gees'} connected
               </span>
             </div>
 

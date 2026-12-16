@@ -68,6 +68,35 @@ function getRemainingTestPushSeconds(): number {
   return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
 }
 
+type NotificationDeviceType = 'android' | 'iphone' | 'computer';
+
+const BLOCKED_STEPS: Record<NotificationDeviceType, {label: string; text: string}> = {
+  android: {
+    label: 'Android (Chrome)',
+    text: 'Tap the lock icon next to the address, choose Permissions, then set Notifications to Allow. Then reload My Gee.',
+  },
+  iphone: {
+    label: 'iPhone',
+    text: 'Add My Gee to your Home Screen first (Share, then Add to Home Screen), open it from there, then allow notifications when asked. You need iOS 16.4 or later.',
+  },
+  computer: {
+    label: 'Computer',
+    text: 'Click the lock icon next to the address and allow Notifications.',
+  },
+};
+
+function detectNotificationDevice(): NotificationDeviceType {
+  if (typeof navigator === 'undefined') return 'computer';
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+    return 'iphone';
+  }
+  if (/Android/i.test(ua)) {
+    return 'android';
+  }
+  return 'computer';
+}
+
 export function ProfileScreen({
   onboardingMode = false,
   pendingInviteCode,
@@ -92,6 +121,8 @@ export function ProfileScreen({
   } = usePushNotifications(user?.id);
 
   const [showPushDetails, setShowPushDetails] = useState(false);
+  const [showOtherDevices, setShowOtherDevices] = useState(false);
+  const detectedDevice = detectNotificationDevice();
   const [notificationLevel, setNotificationLevel] = useState<NotificationLevel>('full');
   const [loadingNotifSettings, setLoadingNotifSettings] = useState(false);
   const [savingNotifLevel, setSavingNotifLevel] = useState(false);
@@ -661,9 +692,33 @@ export function ProfileScreen({
         </div>
 
         {pushStatus === 'blocked' ? (
-          <p className="text-xs leading-relaxed text-[var(--text-2)]">
-            Turn it on in your phone or browser settings
-          </p>
+          <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 text-xs leading-relaxed text-[var(--text-2)]">
+            <p className="text-[var(--text)]">{BLOCKED_STEPS[detectedDevice].text}</p>
+
+            <button
+              type="button"
+              onClick={() => setShowOtherDevices((prev) => !prev)}
+              aria-expanded={showOtherDevices}
+              className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+            >
+              {showOtherDevices ? 'Hide other devices' : 'Show other devices'}
+            </button>
+
+            {showOtherDevices ? (
+              <div className="space-y-2 border-t border-[var(--border)] pt-2.5">
+                {(Object.keys(BLOCKED_STEPS) as NotificationDeviceType[])
+                  .filter((device) => device !== detectedDevice)
+                  .map((device) => (
+                    <div key={device}>
+                      <p className="font-semibold text-[var(--text)]">
+                        {BLOCKED_STEPS[device].label}
+                      </p>
+                      <p>{BLOCKED_STEPS[device].text}</p>
+                    </div>
+                  ))}
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {pushError || pushDetails ? (
