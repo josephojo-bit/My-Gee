@@ -73,6 +73,9 @@
   --chip-missed-text: #4A3F73;
 
   --scrim: rgba(9, 17, 31, 0.62);
+
+  --chart-waiting: #94A3B8;
+  --chart-missed: #DF6B74;
 }
 
 .dark {
@@ -128,6 +131,9 @@
   --chip-missed-text: #CFC6F2;
 
   --scrim: rgba(9, 17, 31, 0.72);
+
+  --chart-waiting: #64748B;
+  --chart-missed: #E5737A;
 }
 
 @layer base {

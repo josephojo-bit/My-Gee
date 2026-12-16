@@ -153,3 +153,68 @@ export interface SendTestPushResult {
   error?: string;
 }
 
+export type CircleReportPeriod = 'day' | 'week' | 'month' | 'year';
+
+export type CircleReportMemberLabel =
+  | 'on_track'
+  | 'getting_going'
+  | 'needs_check_in'
+  | 'new'
+  | 'paused';
+
+export interface CircleReportTotals {
+  assigned: number;
+  confirmed: number;
+  waiting: number;
+  missed: number;
+  rate_percent: number | null;
+  cycles_counted: number;
+  cycles_cut_short_excluded: number;
+}
+
+export interface CircleReportSeriesItem {
+  bucket: string;
+  label: string;
+  assigned: number;
+  confirmed: number;
+  waiting: number;
+  missed: number;
+  rate_percent: number | null;
+}
+
+export interface CircleReportMethodItem {
+  type: InteractionType | string;
+  count: number;
+}
+
+export interface CircleReportMember {
+  user_id: string;
+  name: string | null;
+  role: MemberRole | string;
+  status: MemberStatus | string;
+  assigned: number;
+  confirmed: number;
+  waiting: number;
+  missed: number;
+  rate_percent: number | null;
+  missed_in_a_row: number;
+  last_connected_at: string | null;
+  label: CircleReportMemberLabel | string;
+}
+
+export interface CircleReportFollowUp {
+  user_id: string;
+  name: string | null;
+  missed_in_a_row: number;
+  last_connected_at: string | null;
+}
+
+export interface CircleReportData {
+  totals: CircleReportTotals;
+  series: CircleReportSeriesItem[];
+  methods: CircleReportMethodItem[];
+  members: CircleReportMember[];
+  follow_up: CircleReportFollowUp[];
+  as_of: string;
+}
+

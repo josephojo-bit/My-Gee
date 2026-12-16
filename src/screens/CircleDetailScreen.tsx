@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {useAuth} from '../components/AuthContext';
+import {CircleReportTab} from '../components/CircleReportTab';
 import {useToast} from '../components/Toast';
 import {
   Avatar,
@@ -265,13 +266,16 @@ export function CircleDetailScreen({
   }, [isAdmin, loadInviteCode]);
 
   const normalizedTab: CircleDetailTab | null =
-    routeTab === 'cycle' || routeTab === 'members' || routeTab === 'settings'
+    routeTab === 'cycle' ||
+    routeTab === 'members' ||
+    routeTab === 'report' ||
+    routeTab === 'settings'
       ? routeTab
       : null;
 
   useEffect(() => {
     if (!circle || !normalizedTab) return;
-    if (normalizedTab === 'settings' && !isAdmin) return;
+    if ((normalizedTab === 'settings' || normalizedTab === 'report') && !isAdmin) return;
     rememberCircleTab(circle.circle_id, normalizedTab);
   }, [circle, isAdmin, normalizedTab]);
 
@@ -295,8 +299,8 @@ export function CircleDetailScreen({
     return <Navigate to={`/circles/${circleId}/cycle`} replace />;
   }
 
-  // Non-admin visiting /settings -> redirect to /cycle
-  if (normalizedTab === 'settings' && !isAdmin) {
+  // Non-admin visiting /settings or /report -> redirect to /cycle
+  if ((normalizedTab === 'settings' || normalizedTab === 'report') && !isAdmin) {
     return <Navigate to={`/circles/${circleId}/cycle`} replace />;
   }
 
@@ -306,6 +310,7 @@ export function CircleDetailScreen({
     ? [
         {id: 'cycle', label: 'This cycle'},
         {id: 'members', label: 'Members'},
+        {id: 'report', label: 'Report'},
         {id: 'settings', label: 'Settings'},
       ]
     : [
@@ -623,12 +628,12 @@ export function CircleDetailScreen({
         ) : null}
       </div>
 
-      {/* Segmented Tabs: This cycle | Members | Settings (admin only) */}
+      {/* Segmented Tabs: This cycle | Members | Report (admin only) | Settings (admin only) */}
       <div
         role="tablist"
         aria-label="Circle sections"
         className={`grid w-full gap-1 rounded-2xl bg-[var(--track)] p-1 ${
-          isAdmin ? 'grid-cols-3' : 'grid-cols-2'
+          isAdmin ? 'grid-cols-4' : 'grid-cols-2'
         }`}
       >
         {availableTabs.map((item) => {
@@ -640,7 +645,7 @@ export function CircleDetailScreen({
               role="tab"
               aria-selected={active}
               onClick={() => navigate(`/circles/${circleId}/${item.id}`)}
-              className={`min-h-[48px] rounded-xl px-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[48px] rounded-xl px-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:px-2 sm:text-sm ${
                 active
                   ? 'bg-[var(--primary)] text-white'
                   : 'text-[var(--text-2)] hover:text-[var(--text)]'
@@ -943,7 +948,12 @@ export function CircleDetailScreen({
         </div>
       ) : null}
 
-      {/* TAB 3: SETTINGS (Admins only) */}
+      {/* TAB 3: REPORT (Admins only) */}
+      {circle && isAdmin && activeTab === 'report' ? (
+        <CircleReportTab circleId={circle.circle_id} circleName={circle.name} />
+      ) : null}
+
+      {/* TAB 4: SETTINGS (Admins only) */}
       {circle && isAdmin && activeTab === 'settings' ? (
         <div className="space-y-5">
           {(membersLoading && members.length === 0) || (dashLoading && !dashboard) ? (
@@ -1184,6 +1194,9 @@ export function CircleDetailScreen({
                     <h2 className="text-base font-bold text-[var(--text)]">Circle settings</h2>
                     <p className="mt-1 rounded-2xl border border-[var(--orange-tint-border)] bg-[var(--orange-tint-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]">
                       Change how Gees are confirmed between cycles, not in the middle of one.
+                    </p>
+                    <p className="mt-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-2)]">
+                      Circle admins can see who completed their Gee connections, not what was said.
                     </p>
                   </div>
 

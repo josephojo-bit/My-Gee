@@ -1,4 +1,4 @@
-export type CircleDetailTab = 'cycle' | 'members' | 'settings';
+export type CircleDetailTab = 'cycle' | 'members' | 'report' | 'settings';
 
 const lastTabByCircle = new Map<string, CircleDetailTab>();
 
@@ -9,6 +9,7 @@ export function rememberCircleTab(circleId: string, tab: CircleDetailTab): void 
 
 export function getRememberedCircleTab(circleId: string, isAdmin: boolean): CircleDetailTab {
   const saved = lastTabByCircle.get(circleId);
-  if (saved === 'settings' && !isAdmin) return 'cycle';
+  if ((saved === 'settings' || saved === 'report') && !isAdmin) return 'cycle';
   return saved ?? 'cycle';
 }
+

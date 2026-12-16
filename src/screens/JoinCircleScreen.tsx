@@ -135,6 +135,10 @@ export function JoinCircleScreen({onJoined}: {onJoined: () => Promise<void>}) {
             {joining ? 'Joining Circle...' : 'Join a Circle'}
           </Button>
 
+          <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-2)]">
+            Circle admins can see who completed their Gee connections, not what was said.
+          </p>
+
           <button
             type="button"
             onClick={() => {
