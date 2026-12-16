@@ -8,6 +8,7 @@ import {
   Moon,
   Pencil,
   PlusSquare,
+  Send,
   Share,
   ShieldCheck,
   Smartphone,
@@ -21,6 +22,11 @@ import {Avatar, BrandMark, Button, Card} from '../components/UiPrimitives';
 import {usePushNotifications} from '../hooks/usePushNotifications';
 import {normalizeNigerianInput, toLocalNigerianFormat} from '../lib/phone';
 import {callRpc} from '../lib/rpc';
+import type {
+  NotificationLevel,
+  NotificationSettings,
+  SendTestPushResult,
+} from '../types/mygee';
 
 const CONSENT_LABEL =
   "I agree that my name and number can be shared with the people I'm matched with.";
@@ -35,6 +41,28 @@ const THEME_OPTIONS: Array<{
   {value: 'dark', label: 'Dark', Icon: Moon},
 ];
 
+const NOTIFICATION_STYLE_OPTIONS: Array<{
+  value: NotificationLevel;
+  label: string;
+  description?: string;
+}> = [
+  {value: 'full', label: 'Full', description: 'All the gentle reminders'},
+  {
+    value: 'essential',
+    label: 'Essential',
+    description: 'New Gees, time running out, and confirmations only',
+  },
+  {value: 'off', label: 'Off'},
+];
+
+const TEST_PUSH_COOLDOWN_MS = 60 * 1000;
+let lastTestPushTappedAt = 0;
+
+function getRemainingTestPushSeconds(): number {
+  const remainingMs = lastTestPushTappedAt + TEST_PUSH_COOLDOWN_MS - Date.now();
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+}
+
 export function ProfileScreen({
   onboardingMode = false,
   pendingInviteCode,
@@ -46,7 +74,7 @@ export function ProfileScreen({
 }) {
   const {user, profile, profilePrivate, refreshProfile, signOut} = useAuth();
   const {preference, setPreference} = useTheme();
-  const {showError, showSuccess} = useToast();
+  const {showError, showSuccess, showToast} = useToast();
   const {
     status: pushStatus,
     requesting: requestingPush,
@@ -58,6 +86,15 @@ export function ProfileScreen({
   } = usePushNotifications(user?.id);
 
   const [showPushDetails, setShowPushDetails] = useState(false);
+  const [notificationLevel, setNotificationLevel] = useState<NotificationLevel>('full');
+  const [loadingNotifSettings, setLoadingNotifSettings] = useState(false);
+  const [savingNotifLevel, setSavingNotifLevel] = useState(false);
+  const [sendingTestPush, setSendingTestPush] = useState(false);
+  const [testPushMessage, setTestPushMessage] = useState<{
+    tone: 'info' | 'error';
+    text: string;
+  } | null>(null);
+  const [testPushCooldown, setTestPushCooldown] = useState<number>(getRemainingTestPushSeconds);
 
   const initialName =
     profile?.name ||
@@ -89,6 +126,36 @@ export function ProfileScreen({
       setNotifyReminders(profilePrivate.notify_reminders);
     }
   }, [profile?.name, profile?.consent_shared_at, profilePrivate]);
+
+  useEffect(() => {
+    if (onboardingMode || !user?.id) return;
+    let active = true;
+    setLoadingNotifSettings(true);
+    void callRpc<NotificationSettings>('get_notification_settings').then(({data, error}) => {
+      if (!active) return;
+      setLoadingNotifSettings(false);
+      if (
+        !error &&
+        data &&
+        (data.level === 'full' || data.level === 'essential' || data.level === 'off')
+      ) {
+        setNotificationLevel(data.level);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [onboardingMode, user?.id]);
+
+  useEffect(() => {
+    if (testPushCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setTestPushCooldown(getRemainingTestPushSeconds());
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [testPushCooldown]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,6 +224,57 @@ export function ProfileScreen({
     setNotifyReminders(next);
     await refreshProfile();
     showSuccess(next ? 'Reminders turned on.' : 'Reminders turned off.');
+  };
+
+  const handleSelectNotificationLevel = async (nextLevel: NotificationLevel) => {
+    if (savingNotifLevel || nextLevel === notificationLevel) return;
+    const previous = notificationLevel;
+    setNotificationLevel(nextLevel);
+    setSavingNotifLevel(true);
+
+    const {error} = await callRpc('set_notification_level', {
+      p_level: nextLevel,
+    });
+
+    setSavingNotifLevel(false);
+
+    if (error) {
+      setNotificationLevel(previous);
+      showError(error);
+      return;
+    }
+
+    showSuccess('Notification style updated.');
+  };
+
+  const handleSendTestPush = async () => {
+    if (sendingTestPush || testPushCooldown > 0) return;
+
+    lastTestPushTappedAt = Date.now();
+    setTestPushCooldown(60);
+    setSendingTestPush(true);
+    setTestPushMessage(null);
+
+    const {data, error} = await callRpc<string | SendTestPushResult>('send_test_push');
+    setSendingTestPush(false);
+
+    const returnedMsg =
+      typeof data === 'string'
+        ? data
+        : data && typeof data.message === 'string' && data.message.trim().length > 0
+          ? data.message
+          : null;
+
+    if (error) {
+      const msg = returnedMsg || error;
+      setTestPushMessage({tone: 'error', text: msg});
+      showError(msg);
+      return;
+    }
+
+    const msg = returnedMsg || 'Test notification sent.';
+    setTestPushMessage({tone: 'info', text: msg});
+    showToast(msg, 'info');
   };
 
   const displayNumber = profilePrivate?.whatsapp_number
@@ -555,6 +673,92 @@ export function ProfileScreen({
             {requestingPush ? 'Turning on...' : 'Turn on notifications'}
           </Button>
         ) : null}
+
+        <div className="space-y-2.5 border-t border-[var(--border)] pt-3.5">
+          <div>
+            <h3 className="text-xs font-bold text-[var(--text)]">Notification style</h3>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Notification style"
+            className="space-y-2"
+          >
+            {NOTIFICATION_STYLE_OPTIONS.map((option) => {
+              const active = notificationLevel === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={loadingNotifSettings || savingNotifLevel}
+                  onClick={() => handleSelectNotificationLevel(option.value)}
+                  className={`flex min-h-[48px] w-full items-start gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors disabled:opacity-60 ${
+                    active
+                      ? 'border-[var(--link)] bg-[var(--blue-tint-bg)] text-[var(--text)]'
+                      : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                      active
+                        ? 'border-[var(--primary)] bg-[var(--primary)]'
+                        : 'border-[var(--border-strong)] bg-[var(--card)]'
+                    }`}
+                  >
+                    {active ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-bold text-[var(--text)]">
+                      {option.label}
+                    </span>
+                    {option.description ? (
+                      <span className="mt-0.5 block text-xs text-[var(--text-2)]">
+                        {option.description}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-xs leading-relaxed text-[var(--text-2)]">
+            We send at most 2 a day, never at night, and never show names on your lock screen.
+          </p>
+        </div>
+
+        <div className="space-y-2 border-t border-[var(--border)] pt-3.5">
+          <Button
+            variant="secondary"
+            fullWidth
+            loading={sendingTestPush}
+            disabled={sendingTestPush || testPushCooldown > 0}
+            onClick={handleSendTestPush}
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            {sendingTestPush
+              ? 'Sending test notification...'
+              : testPushCooldown > 0
+                ? `Send me a test notification (${testPushCooldown}s)`
+                : 'Send me a test notification'}
+          </Button>
+
+          {testPushMessage ? (
+            <p
+              role={testPushMessage.tone === 'error' ? 'alert' : 'status'}
+              className={`rounded-2xl px-3.5 py-2.5 text-xs font-medium ${
+                testPushMessage.tone === 'error'
+                  ? 'border border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--text)]'
+                  : 'border border-[var(--blue-tint-border)] bg-[var(--blue-tint-bg)] text-[var(--text)]'
+              }`}
+            >
+              {testPushMessage.text}
+            </p>
+          ) : null}
+        </div>
       </Card>
 
       <InstallAppCard />

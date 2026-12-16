@@ -115,15 +115,24 @@ export function HomeScreen({
       return;
     }
 
-    if (requestedCircleId && circles.some((c) => c.circle_id === requestedCircleId)) {
-      if (rememberedCircleId && rememberedCircleId !== requestedCircleId) {
-        rememberedHomeTab = 'outgoing';
-        setActiveTab('outgoing');
+    if (requestedCircleId) {
+      const exists = circles.some((c) => c.circle_id === requestedCircleId);
+      if (exists) {
+        if (rememberedCircleId && rememberedCircleId !== requestedCircleId) {
+          rememberedHomeTab = 'outgoing';
+          setActiveTab('outgoing');
+        }
+        rememberedCircleId = requestedCircleId;
+        setSelectedCircleId(requestedCircleId);
       }
-      rememberedCircleId = requestedCircleId;
-      setSelectedCircleId(requestedCircleId);
-      setSearchParams({}, {replace: true});
-      return;
+      if (exists || !circlesLoading) {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('circle');
+        setSearchParams(nextParams, {replace: true});
+      }
+      if (exists) {
+        return;
+      }
     }
 
     if (!selectedCircleId || !circles.some((c) => c.circle_id === selectedCircleId)) {
@@ -135,7 +144,7 @@ export function HomeScreen({
       rememberedCircleId = fallbackId;
       setSelectedCircleId(fallbackId);
     }
-  }, [circles, requestedCircleId, selectedCircleId, setSearchParams]);
+  }, [circles, circlesLoading, requestedCircleId, searchParams, selectedCircleId, setSearchParams]);
 
   const activeCircle = useMemo(
     () => circles.find((c) => c.circle_id === selectedCircleId) ?? circles[0] ?? null,

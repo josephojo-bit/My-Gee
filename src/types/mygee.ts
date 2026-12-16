@@ -138,3 +138,18 @@ export interface UpdateCircleResult {
   message?: string;
   error?: string;
 }
+
+export type NotificationLevel = 'full' | 'essential' | 'off';
+
+export interface NotificationSettings {
+  level: NotificationLevel;
+  push_subscribed: boolean;
+  in_app_reminders: boolean;
+}
+
+export interface SendTestPushResult {
+  ok?: boolean;
+  message?: string;
+  error?: string;
+}
+

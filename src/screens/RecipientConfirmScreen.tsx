@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {ArrowLeft, Check} from 'lucide-react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {GeeSuccessView} from '../components/GeeSuccessView';
@@ -32,11 +32,18 @@ export function RecipientConfirmScreen({circles}: {circles: MyCircle[]}) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'confirm' | 'deny' | null>(null);
   const [confirmedSuccess, setConfirmedSuccess] = useState(false);
+  const redirectedRef = useRef(false);
+
+  const redirectNothingToConfirm = useCallback(() => {
+    if (redirectedRef.current) return;
+    redirectedRef.current = true;
+    showToast('Nothing to confirm right now.', 'info');
+    navigate('/', {replace: true});
+  }, [navigate, showToast]);
 
   const loadAssignment = useCallback(async () => {
     if (!assignmentId) {
-      setLoadError('Assignment not found.');
-      setLoading(false);
+      redirectNothingToConfirm();
       return;
     }
 
@@ -54,11 +61,20 @@ export function RecipientConfirmScreen({circles}: {circles: MyCircle[]}) {
       list = Array.isArray(circlesRes.data) ? circlesRes.data : [];
     }
 
+    let hadRpcError = false;
     for (const c of list) {
       const geesRes = await callRpc<GeeAssignment[]>('my_gees', {p_circle_id: c.circle_id});
-      if (!geesRes.error && Array.isArray(geesRes.data)) {
+      if (geesRes.error) {
+        hadRpcError = true;
+        continue;
+      }
+      if (Array.isArray(geesRes.data)) {
         const match = geesRes.data.find((g) => g.assignment_id === assignmentId);
         if (match) {
+          if (match.direction !== 'incoming' || match.status !== 'pending_confirmation') {
+            redirectNothingToConfirm();
+            return;
+          }
           setGee(match);
           setCircle(c);
           setLoading(false);
@@ -67,15 +83,25 @@ export function RecipientConfirmScreen({circles}: {circles: MyCircle[]}) {
       }
     }
 
-    setLoadError('Could not find this confirmation request.');
-    setLoading(false);
-  }, [assignmentId, circles]);
+    if (hadRpcError) {
+      setLoadError('Could not load this confirmation request.');
+      setLoading(false);
+      return;
+    }
+
+    redirectNothingToConfirm();
+  }, [assignmentId, circles, redirectNothingToConfirm]);
 
   useEffect(() => {
     if (!gee || !circle) {
       void loadAssignment();
+    } else if (
+      !confirmedSuccess &&
+      (gee.direction !== 'incoming' || gee.status !== 'pending_confirmation')
+    ) {
+      redirectNothingToConfirm();
     }
-  }, [circle, gee, loadAssignment]);
+  }, [circle, confirmedSuccess, gee, loadAssignment, redirectNothingToConfirm]);
 
   if (loading) {
     return <LoadingState message="Loading confirmation..." />;

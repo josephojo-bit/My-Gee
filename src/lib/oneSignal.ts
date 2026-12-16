@@ -1,5 +1,6 @@
-import OneSignal from 'react-onesignal';
+import OneSignal, {type NotificationClickEvent} from 'react-onesignal';
 import {ONESIGNAL_APP_ID} from '../config';
+import {supabase} from './supabase';
 
 export type PushNotificationStatus = 'on' | 'off' | 'blocked' | 'not_supported';
 
@@ -25,11 +26,15 @@ let initPromise: Promise<boolean> | null = null;
 let initSucceeded = false;
 let initErrorMessage: string | null = null;
 let rawInitErrorMessage: string | null = null;
+let permanentInitError: string | null = null;
 let lastDiagnostics: PushDiagnosticDetails | null = null;
 let listenersBound = false;
 let lastCspBlockedUri: string | null = null;
 let lastScriptErrorSrc: string | null = null;
 let rejectActiveInit: ((err: Error) => void) | null = null;
+let activeSupabaseUserId: string | null = null;
+let notificationClickNavigator: ((path: string) => void) | null = null;
+let pendingNotificationClickRoute: string | null = null;
 const statusListeners = new Set<() => void>();
 
 function notifyStatusListeners() {
@@ -177,7 +182,7 @@ export async function collectPushDiagnostics(rawError?: string | null): Promise<
   };
 
   lastDiagnostics = details;
-  console.error('[My Gee] Phone notification diagnostics:', {
+  console.warn('[My Gee] Phone notification diagnostics:', {
     ...details,
     publicAppId: appIdEmpty ? '(empty)' : ONESIGNAL_APP_ID,
   });
@@ -210,16 +215,94 @@ export function detectStandaloneMode(): boolean {
   );
 }
 
+export function isPushActivelySubscribed(): boolean {
+  if (typeof window === 'undefined' || !initSucceeded) return false;
+  const permissionGranted =
+    (typeof Notification !== 'undefined' && Notification.permission === 'granted') ||
+    window.OneSignal?.Notifications?.permissionNative === 'granted' ||
+    window.OneSignal?.Notifications?.permission === true;
+  const optedIn = window.OneSignal?.User?.PushSubscription?.optedIn === true;
+  return permissionGranted && optedIn;
+}
+
+export async function syncPushStatusToBackend(): Promise<void> {
+  if (!initSucceeded || !activeSupabaseUserId) return;
+  try {
+    await supabase.rpc('set_push_status', {
+      p_subscribed: isPushActivelySubscribed(),
+    });
+  } catch {
+    // Ignore non-fatal push status sync errors
+  }
+}
+
+function extractInAppNotificationRoute(rawUrl?: string): string | null {
+  if (!rawUrl || rawUrl === 'do_not_open' || rawUrl.startsWith('javascript:')) {
+    return null;
+  }
+  try {
+    const parsed = new URL(rawUrl, window.location.origin);
+    if (parsed.origin !== window.location.origin) {
+      return null;
+    }
+    if (parsed.searchParams.get('_osp') === 'do_not_open') {
+      return null;
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}` || '/';
+  } catch {
+    return null;
+  }
+}
+
+export function registerNotificationClickNavigator(
+  navigator: ((path: string) => void) | null,
+): () => void {
+  notificationClickNavigator = navigator;
+  if (navigator && pendingNotificationClickRoute) {
+    const route = pendingNotificationClickRoute;
+    pendingNotificationClickRoute = null;
+    navigator(route);
+  }
+  return () => {
+    if (notificationClickNavigator === navigator) {
+      notificationClickNavigator = null;
+    }
+  };
+}
+
+function handleNotificationClickEvent(event: NotificationClickEvent) {
+  const extraData = event.notification?.additionalData as {url?: unknown} | undefined;
+  const rawUrl =
+    event.result?.url ||
+    event.notification?.launchURL ||
+    (typeof extraData?.url === 'string' ? extraData.url : undefined);
+
+  const route = extractInAppNotificationRoute(rawUrl);
+  if (!route) return;
+
+  if (notificationClickNavigator) {
+    notificationClickNavigator(route);
+  } else {
+    pendingNotificationClickRoute = route;
+  }
+}
+
 function bindOneSignalEvents() {
   if (listenersBound) return;
   listenersBound = true;
   try {
-    OneSignal.Notifications.addEventListener('permissionChange', () => {
+    const notifApi = window.OneSignal?.Notifications ?? OneSignal.Notifications;
+    const pushSubApi = window.OneSignal?.User?.PushSubscription ?? OneSignal.User.PushSubscription;
+
+    notifApi.addEventListener('permissionChange', () => {
       notifyStatusListeners();
+      void syncPushStatusToBackend();
     });
-    OneSignal.User.PushSubscription.addEventListener('change', () => {
+    pushSubApi.addEventListener('change', () => {
       notifyStatusListeners();
+      void syncPushStatusToBackend();
     });
+    notifApi.addEventListener('click', handleNotificationClickEvent);
   } catch {
     // Ignore listener setup errors if SDK isn't ready
   }
@@ -299,6 +382,11 @@ export function initOneSignal(): Promise<boolean> {
     return Promise.resolve(true);
   }
 
+  if (permanentInitError) {
+    initErrorMessage = permanentInitError;
+    return Promise.resolve(false);
+  }
+
   if (initPromise) {
     return initPromise;
   }
@@ -347,6 +435,8 @@ export function initOneSignal(): Promise<boolean> {
         serviceWorkerPath: 'sw.js',
         serviceWorkerParam: {scope: '/'},
         allowLocalhostAsSecureOrigin: true,
+        notificationClickHandlerMatch: 'origin',
+        notificationClickHandlerAction: 'focus',
       }),
       fastFailPromise,
     ]),
@@ -358,27 +448,33 @@ export function initOneSignal(): Promise<boolean> {
       initSucceeded = true;
       initErrorMessage = null;
       rawInitErrorMessage = null;
+      permanentInitError = null;
       lastDiagnostics = null;
       bindOneSignalEvents();
       notifyStatusListeners();
+      void syncPushStatusToBackend();
       return true;
     })
     .catch((err: unknown) => {
       rejectActiveInit = null;
       const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
       const alreadyInitMsg = msg.toLowerCase().includes('already initialized');
-      if (alreadyInitMsg && hasLoadedOneSignalRuntime() && !initErrorMessage) {
+      if (alreadyInitMsg && hasLoadedOneSignalRuntime() && !permanentInitError) {
         initSucceeded = true;
         initErrorMessage = null;
         rawInitErrorMessage = null;
         lastDiagnostics = null;
         bindOneSignalEvents();
         notifyStatusListeners();
+        void syncPushStatusToBackend();
         return true;
       }
       initSucceeded = false;
       rawInitErrorMessage = formatRawError(err);
       initErrorMessage = toFriendlyOneSignalError(err);
+      if (hasLoadedOneSignalRuntime()) {
+        permanentInitError = initErrorMessage;
+      }
       initPromise = null;
       void collectPushDiagnostics(rawInitErrorMessage);
       return false;
@@ -389,6 +485,7 @@ export function initOneSignal(): Promise<boolean> {
 
 export async function loginOneSignal(userId: string): Promise<void> {
   if (!userId) return;
+  activeSupabaseUserId = userId;
   const ready = await initOneSignal();
   if (!ready) return;
   try {
@@ -399,9 +496,11 @@ export async function loginOneSignal(userId: string): Promise<void> {
   } catch {
     // Ignore non-fatal push login errors
   }
+  await syncPushStatusToBackend();
 }
 
 export async function logoutOneSignal(): Promise<void> {
+  activeSupabaseUserId = null;
   if (!initSucceeded) return;
   try {
     const logoutFn = window.OneSignal?.logout
@@ -490,6 +589,7 @@ export async function requestPushPermission(userId?: string): Promise<PushPermis
       await withTimeout(optInPromise, 8000, 'Subscribing to notifications timed out.');
     }
     if (userId) {
+      activeSupabaseUserId = userId;
       const loginPromise = window.OneSignal?.login
         ? window.OneSignal.login(userId)
         : OneSignal.login(userId);
@@ -518,6 +618,7 @@ export async function requestPushPermission(userId?: string): Promise<PushPermis
   }
 
   notifyStatusListeners();
+  void syncPushStatusToBackend();
   return {
     status: finalStatus,
     error,

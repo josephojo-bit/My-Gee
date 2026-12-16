@@ -16,12 +16,23 @@ import {ThemeProvider} from './components/ThemeContext';
 import {ToastProvider} from './components/Toast';
 import {BrandMark, Card, ErrorState, LoadingState} from './components/UiPrimitives';
 import {
+  clearPendingDeepLink,
+  consumePendingDeepLink,
+  isRestorableDeepLink,
+  readPendingDeepLink,
+  savePendingDeepLink,
+} from './lib/deepLinkStorage';
+import {
   clearPendingInvite,
   readPendingInvite,
   savePendingInvite,
 } from './lib/inviteStorage';
+import {
+  registerNotificationClickNavigator,
+  syncPushStatusToBackend,
+} from './lib/oneSignal';
 import {callRpc} from './lib/rpc';
-import {isSupabaseConfigured} from './lib/supabase';
+import {isSupabaseConfigured, supabase} from './lib/supabase';
 import {AuthScreen} from './screens/AuthScreen';
 import {CircleDetailScreen} from './screens/CircleDetailScreen';
 import {CirclesScreen} from './screens/CirclesScreen';
@@ -60,8 +71,48 @@ function SetupMissingNotice() {
   );
 }
 
+const LAST_SEEN_KEY_PREFIX = 'mygee_last_seen_at_';
+const LAST_SEEN_INTERVAL_MS = 60 * 60 * 1000;
+let touchLastSeenInFlight = false;
+let lastSeenMemoryAt = 0;
+
+async function touchLastSeenIfDue(userId: string): Promise<void> {
+  if (!userId || touchLastSeenInFlight) return;
+  const now = Date.now();
+  let lastAt = lastSeenMemoryAt;
+  try {
+    const raw = localStorage.getItem(`${LAST_SEEN_KEY_PREFIX}${userId}`);
+    if (raw) {
+      const parsed = Number(raw);
+      if (Number.isFinite(parsed)) {
+        lastAt = Math.max(lastAt, parsed);
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+
+  if (now - lastAt < LAST_SEEN_INTERVAL_MS) return;
+
+  touchLastSeenInFlight = true;
+  lastSeenMemoryAt = now;
+  try {
+    localStorage.setItem(`${LAST_SEEN_KEY_PREFIX}${userId}`, String(now));
+  } catch {
+    // Ignore storage errors
+  }
+
+  try {
+    await supabase.rpc('touch_last_seen');
+  } catch {
+    // Ignore transient touch_last_seen failures
+  } finally {
+    touchLastSeenInFlight = false;
+  }
+}
+
 function MyGeeRoutes() {
-  const {pathname} = useLocation();
+  const {pathname, search, hash} = useLocation();
   const navigate = useNavigate();
   const {
     user,
@@ -113,6 +164,38 @@ function MyGeeRoutes() {
   }, [isProfileComplete, user]);
 
   useEffect(() => {
+    return registerNotificationClickNavigator((path) => {
+      navigate(path);
+    });
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const uid = user.id;
+    void touchLastSeenIfDue(uid);
+
+    const handleActivity = () => {
+      if (document.visibilityState === 'visible') {
+        void touchLastSeenIfDue(uid);
+        void syncPushStatusToBackend();
+      }
+    };
+
+    window.addEventListener('focus', handleActivity);
+    document.addEventListener('visibilitychange', handleActivity);
+    return () => {
+      window.removeEventListener('focus', handleActivity);
+      document.removeEventListener('visibilitychange', handleActivity);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (user && isProfileComplete && pathname !== '/welcome' && pathname !== '/profile-setup') {
+      clearPendingDeepLink();
+    }
+  }, [isProfileComplete, pathname, user]);
+
+  useEffect(() => {
     if (user && isProfileComplete) {
       void loadCircles();
       void loadUnreadCount();
@@ -152,8 +235,11 @@ function MyGeeRoutes() {
     );
   }
 
-  // Redirect rule 1: signed out -> /welcome
+  // Redirect rule 1: signed out -> /welcome (preserving any deep link for after sign-in)
   if (!user) {
+    if (isRestorableDeepLink(pathname, search)) {
+      savePendingDeepLink(`${pathname}${search}${hash}`);
+    }
     return (
       <Routes>
         <Route path="/welcome" element={<AuthScreen pendingInviteCode={pendingInviteCode} />} />
@@ -185,6 +271,9 @@ function MyGeeRoutes() {
 
   // Redirect rule 2: signed in, profile incomplete -> /profile-setup
   if (!isProfileComplete) {
+    if (isRestorableDeepLink(pathname, search)) {
+      savePendingDeepLink(`${pathname}${search}${hash}`);
+    }
     return (
       <Routes>
         <Route
@@ -199,7 +288,8 @@ function MyGeeRoutes() {
                   navigate(`/join/${encodeURIComponent(saved)}`, {replace: true});
                 } else {
                   clearPendingInvite();
-                  navigate('/circles', {replace: true});
+                  const savedDeepLink = consumePendingDeepLink();
+                  navigate(savedDeepLink || '/circles', {replace: true});
                 }
               }}
             />
@@ -216,11 +306,19 @@ function MyGeeRoutes() {
     return <Navigate to={`/join/${encodeURIComponent(savedInvite)}`} replace />;
   }
 
+  const savedDeepLink = readPendingDeepLink();
+  if (savedDeepLink && (pathname === '/welcome' || pathname === '/profile-setup')) {
+    return <Navigate to={savedDeepLink} replace />;
+  }
+
   const circleMatch =
     matchPath('/circles/:circleId/:tab', pathname) ??
     matchPath('/circles/:circleId', pathname);
   const isJoinRoute = pathname === '/join' || Boolean(joinMatch);
-  const isConfirmRoute = Boolean(matchPath('/gee/:assignmentId/confirm', pathname));
+  const isConfirmRoute = Boolean(
+    matchPath('/confirm/:assignmentId', pathname) ??
+      matchPath('/gee/:assignmentId/confirm', pathname),
+  );
   const isCodeRoute = Boolean(matchPath('/gee/:assignmentId/code', pathname));
   const isConnectRoute = Boolean(matchPath('/gee/:assignmentId', pathname));
   const pageTitle =
@@ -297,6 +395,10 @@ function MyGeeRoutes() {
         />
         <Route path="/profile" element={<ProfileScreen />} />
         <Route path="/gee/:assignmentId" element={<ConnectGeeScreen circles={circles} />} />
+        <Route
+          path="/confirm/:assignmentId"
+          element={<RecipientConfirmScreen circles={circles} />}
+        />
         <Route
           path="/gee/:assignmentId/confirm"
           element={<RecipientConfirmScreen circles={circles} />}
