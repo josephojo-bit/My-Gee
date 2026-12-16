@@ -1,6 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -22,9 +21,9 @@ import {CircleReportTab} from '../components/CircleReportTab';
 import {useToast} from '../components/Toast';
 import {
   Avatar,
-  BottomSheet,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -163,10 +162,13 @@ export function CircleDetailScreen({
 
   // Confirm dialogs & friendly inline errors
   const [confirmRemoveMember, setConfirmRemoveMember] = useState<CircleMember | null>(null);
+  const [confirmMakeAdminMember, setConfirmMakeAdminMember] = useState<CircleMember | null>(null);
+  const [confirmPauseMember, setConfirmPauseMember] = useState<CircleMember | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
   const [confirmRegenOpen, setConfirmRegenOpen] = useState(false);
+  const [confirmStartCycleOpen, setConfirmStartCycleOpen] = useState(false);
   const [confirmCycleChangeOpen, setConfirmCycleChangeOpen] = useState(false);
   const [saveSettingsNotice, setSaveSettingsNotice] = useState<string | null>(null);
 
@@ -250,6 +252,12 @@ export function CircleDetailScreen({
   useEffect(() => {
     setStartCycleNotice(null);
     setSaveSettingsNotice(null);
+    setConfirmRemoveMember(null);
+    setConfirmMakeAdminMember(null);
+    setConfirmPauseMember(null);
+    setConfirmLeaveOpen(false);
+    setConfirmRegenOpen(false);
+    setConfirmStartCycleOpen(false);
     setConfirmCycleChangeOpen(false);
     setShowConnectionsInfo(false);
     setDashboard(null);
@@ -396,6 +404,7 @@ export function CircleDetailScreen({
       showError(message);
     } finally {
       setBusyAction(null);
+      setConfirmStartCycleOpen(false);
     }
   };
 
@@ -431,6 +440,7 @@ export function CircleDetailScreen({
       p_role: role,
     });
     setBusyAction(null);
+    setConfirmMakeAdminMember(null);
 
     if (rpcErr) {
       showError(rpcErr);
@@ -449,6 +459,7 @@ export function CircleDetailScreen({
       p_status: status,
     });
     setBusyAction(null);
+    setConfirmPauseMember(null);
 
     if (rpcErr) {
       showError(rpcErr);
@@ -1048,7 +1059,7 @@ export function CircleDetailScreen({
                       fullWidth
                       loading={busyAction === 'start-cycle'}
                       disabled={busyAction !== null}
-                      onClick={handleStartCycleNow}
+                      onClick={() => setConfirmStartCycleOpen(true)}
                     >
                       <Play className="h-4 w-4" aria-hidden="true" />
                       Start a cycle now
@@ -1124,12 +1135,13 @@ export function CircleDetailScreen({
                                 variant="secondary"
                                 disabled={busyAction !== null}
                                 loading={busyAction === `role-${member.user_id}`}
-                                onClick={() =>
-                                  handleMemberRoleChange(
-                                    member,
-                                    member.role === 'admin' ? 'member' : 'admin',
-                                  )
-                                }
+                                onClick={() => {
+                                  if (member.role === 'admin') {
+                                    void handleMemberRoleChange(member, 'member');
+                                  } else {
+                                    setConfirmMakeAdminMember(member);
+                                  }
+                                }}
                                 className="min-h-[42px] px-3 text-xs"
                               >
                                 <Shield
@@ -1143,12 +1155,13 @@ export function CircleDetailScreen({
                                 variant="secondary"
                                 disabled={busyAction !== null}
                                 loading={busyAction === `status-${member.user_id}`}
-                                onClick={() =>
-                                  handleMemberStatusChange(
-                                    member,
-                                    member.status === 'active' ? 'paused' : 'active',
-                                  )
-                                }
+                                onClick={() => {
+                                  if (member.status === 'active') {
+                                    setConfirmPauseMember(member);
+                                  } else {
+                                    void handleMemberStatusChange(member, 'active');
+                                  }
+                                }}
                                 className="min-h-[42px] px-3 text-xs"
                               >
                                 {member.status === 'active' ? (
@@ -1399,158 +1412,120 @@ export function CircleDetailScreen({
       ) : null}
 
       {/* Confirm Cycle Length Change */}
-      <BottomSheet
+      <ConfirmDialog
         open={confirmCycleChangeOpen}
         onClose={() => setConfirmCycleChangeOpen(false)}
         title={`Change cycle length to ${CIRCLE_CYCLE_LABELS[editCycle]}?`}
-        subtitle="Before 7am (Lagos time) the new length starts today. After 7am, the current cycle ends tonight and the new length starts tomorrow morning. Gees people have already connected are kept; unfinished ones are cancelled."
-      >
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            variant="secondary"
-            disabled={busyAction !== null}
-            onClick={() => setConfirmCycleChangeOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            loading={busyAction === 'save-settings'}
-            disabled={busyAction !== null}
-            onClick={performSaveSettings}
-          >
-            Confirm & save
-          </Button>
-        </div>
-      </BottomSheet>
+        description="Before 7am (Lagos time) the new length starts today. After 7am, the current cycle ends tonight and the new length starts tomorrow morning. Gees people have already connected are kept; unfinished ones are cancelled."
+        confirmLabel="Confirm & save"
+        loading={busyAction === 'save-settings'}
+        disabled={busyAction !== null}
+        onConfirm={performSaveSettings}
+      />
+
+      {/* Confirm Start Cycle Now */}
+      <ConfirmDialog
+        open={confirmStartCycleOpen}
+        onClose={() => setConfirmStartCycleOpen(false)}
+        title="Start a new cycle now?"
+        description="The current one will end and people's unfinished Gees will be cancelled."
+        confirmLabel="Start a cycle now"
+        loading={busyAction === 'start-cycle'}
+        disabled={busyAction !== null}
+        onConfirm={handleStartCycleNow}
+      />
 
       {/* Confirm Make a New Invite Code */}
-      <BottomSheet
+      <ConfirmDialog
         open={confirmRegenOpen}
         onClose={() => setConfirmRegenOpen(false)}
         title="Make a new invite code?"
-        subtitle="The old code will stop working."
-      >
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            variant="secondary"
-            disabled={busyAction !== null}
-            onClick={() => setConfirmRegenOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            loading={busyAction === 'regen-code'}
-            disabled={busyAction !== null}
-            onClick={handleRegenerateCode}
-          >
-            Make a new code
-          </Button>
-        </div>
-      </BottomSheet>
+        description="The old code and link will stop working straight away."
+        confirmLabel="Make a new code"
+        loading={busyAction === 'regen-code'}
+        disabled={busyAction !== null}
+        onConfirm={handleRegenerateCode}
+      />
+
+      {/* Confirm Make Admin */}
+      <ConfirmDialog
+        open={Boolean(confirmMakeAdminMember)}
+        onClose={() => setConfirmMakeAdminMember(null)}
+        title={`Make ${confirmMakeAdminMember?.name || 'this member'} an admin?`}
+        description="Admins can change settings, remove members and see the report."
+        confirmLabel="Make admin"
+        loading={
+          confirmMakeAdminMember
+            ? busyAction === `role-${confirmMakeAdminMember.user_id}`
+            : false
+        }
+        disabled={busyAction !== null}
+        onConfirm={() => {
+          if (confirmMakeAdminMember) {
+            void handleMemberRoleChange(confirmMakeAdminMember, 'admin');
+          }
+        }}
+      />
+
+      {/* Confirm Pause Member */}
+      <ConfirmDialog
+        open={Boolean(confirmPauseMember)}
+        onClose={() => setConfirmPauseMember(null)}
+        title={`Pause ${confirmPauseMember?.name || 'this member'}?`}
+        description="They will not be paired in new cycles until resumed."
+        confirmLabel="Pause"
+        loading={
+          confirmPauseMember ? busyAction === `status-${confirmPauseMember.user_id}` : false
+        }
+        disabled={busyAction !== null}
+        onConfirm={() => {
+          if (confirmPauseMember) {
+            void handleMemberStatusChange(confirmPauseMember, 'paused');
+          }
+        }}
+      />
 
       {/* Confirm Remove Member */}
-      <BottomSheet
+      <ConfirmDialog
         open={Boolean(confirmRemoveMember)}
         onClose={() => {
           setConfirmRemoveMember(null);
           setRemoveError(null);
         }}
-        title="Remove member?"
-        subtitle={
-          confirmRemoveMember
-            ? confirmRemoveMember.role === 'admin'
-              ? `${confirmRemoveMember.name || 'This person'} is an admin. To remove an admin, make them a member first.`
-              : `Remove ${confirmRemoveMember.name || 'this member'} from ${circle?.name}?`
-            : undefined
+        title={`Remove ${confirmRemoveMember?.name || 'this member'} from ${circle?.name}?`}
+        description={
+          confirmRemoveMember?.role === 'admin'
+            ? `${confirmRemoveMember.name || 'This person'} is an admin. To remove an admin, make them a member first.`
+            : 'They will lose access to this Circle and their current Gees. They can rejoin only with an invite code.'
         }
-      >
-        {confirmRemoveMember ? (
-          <div className="space-y-4">
-            {removeError ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]"
-              >
-                <AlertCircle
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
-                  aria-hidden="true"
-                />
-                <span>{removeError}</span>
-              </div>
-            ) : null}
-
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                variant="secondary"
-                disabled={busyAction !== null}
-                onClick={() => {
-                  setConfirmRemoveMember(null);
-                  setRemoveError(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                loading={busyAction === 'remove-member'}
-                disabled={busyAction !== null}
-                onClick={() => handleRemoveMember(confirmRemoveMember)}
-              >
-                Remove
-              </Button>
-            </div>
-          </div>
-        ) : null}
-      </BottomSheet>
+        confirmLabel="Remove"
+        danger
+        loading={busyAction === 'remove-member'}
+        disabled={busyAction !== null}
+        error={removeError}
+        onConfirm={() => {
+          if (confirmRemoveMember) {
+            void handleRemoveMember(confirmRemoveMember);
+          }
+        }}
+      />
 
       {/* Confirm Leave Circle */}
-      <BottomSheet
+      <ConfirmDialog
         open={confirmLeaveOpen}
         onClose={() => {
           setConfirmLeaveOpen(false);
           setLeaveError(null);
         }}
         title={`Leave ${circle?.name}?`}
-        subtitle={
-          members.length <= 1
-            ? 'You are the last member here, so leaving will close this Circle.'
-            : 'You can rejoin anytime if someone shares the invite link again.'
-        }
-      >
-        <div className="space-y-4">
-          {leaveError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-3 text-xs font-medium text-[var(--text)]"
-            >
-              <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
-                aria-hidden="true"
-              />
-              <span>{leaveError}</span>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-2 gap-3">
-            <Button
-              variant="secondary"
-              disabled={busyAction !== null}
-              onClick={() => {
-                setConfirmLeaveOpen(false);
-                setLeaveError(null);
-              }}
-            >
-              Stay
-            </Button>
-            <Button
-              loading={busyAction === 'leave-circle'}
-              disabled={busyAction !== null}
-              onClick={handleLeaveCircle}
-            >
-              Leave Circle
-            </Button>
-          </div>
-        </div>
-      </BottomSheet>
+        description="You will lose access to its Gees and members. You can rejoin with an invite code."
+        confirmLabel="Leave Circle"
+        danger
+        loading={busyAction === 'leave-circle'}
+        disabled={busyAction !== null}
+        error={leaveError}
+        onConfirm={handleLeaveCircle}
+      />
     </div>
   );
 }

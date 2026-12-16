@@ -1,9 +1,11 @@
 import {
   useEffect,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
   type ReactNode,
+  type Ref,
 } from 'react';
 import {AlertCircle, Loader2, RefreshCw, X} from 'lucide-react';
 
@@ -43,6 +45,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   loading?: boolean;
   fullWidth?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({
@@ -53,6 +56,7 @@ export function Button({
   className = '',
   children,
   type = 'button',
+  ref,
   ...rest
 }: ButtonProps) {
   const variantClasses: Record<ButtonVariant, string> = {
@@ -66,6 +70,7 @@ export function Button({
 
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled || loading}
       className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap ${
@@ -282,6 +287,7 @@ export function BottomSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby="sheet-title"
+      aria-describedby={subtitle ? 'sheet-subtitle' : undefined}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -294,7 +300,9 @@ export function BottomSheet({
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-0.5 text-sm text-[var(--text-2)]">{subtitle}</p>
+              <p id="sheet-subtitle" className="mt-1 text-sm leading-relaxed text-[var(--text-2)]">
+                {subtitle}
+              </p>
             ) : null}
           </div>
           <button
@@ -309,5 +317,100 @@ export function BottomSheet({
         <div className="max-h-[calc(90vh-88px)] overflow-y-auto px-5 py-5">{children}</div>
       </div>
     </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  onClose,
+  title,
+  description,
+  confirmLabel,
+  cancelLabel = 'Cancel',
+  onConfirm,
+  loading = false,
+  disabled = false,
+  danger = false,
+  error = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  onConfirm: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+  danger?: boolean;
+  error?: string | null;
+}) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const rafId = window.requestAnimationFrame(() => {
+      cancelRef.current?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (prevFocus && prevFocus.isConnected) {
+        prevFocus.focus();
+      }
+    };
+  }, [open]);
+
+  return (
+    <BottomSheet
+      open={open}
+      onClose={() => {
+        if (loading) return;
+        onClose();
+      }}
+      title={title}
+      subtitle={description}
+    >
+      <div className="space-y-4">
+        {error ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
+              aria-hidden="true"
+            />
+            <span>{error}</span>
+          </div>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            ref={cancelRef}
+            variant="secondary"
+            disabled={disabled || loading}
+            onClick={onClose}
+          >
+            {cancelLabel}
+          </Button>
+          {danger ? (
+            <button
+              type="button"
+              disabled={disabled || loading}
+              onClick={onConfirm}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C82828] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#AE1F1F] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap dark:bg-[#DC3545] dark:hover:bg-[#BB2D3B]"
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {confirmLabel}
+            </button>
+          ) : (
+            <Button loading={loading} disabled={disabled} onClick={onConfirm}>
+              {confirmLabel}
+            </Button>
+          )}
+        </div>
+      </div>
+    </BottomSheet>
   );
 }
