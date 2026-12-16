@@ -37,52 +37,118 @@ export function TermsScreen() {
           </Link>
         </div>
 
-        <Card className="space-y-5 p-6 sm:p-7">
+        <Card className="space-y-6 p-6 sm:p-7">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--orange-tint-bg)] text-[var(--orange-text)]">
               <FileText className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-[var(--text)]">Terms</h1>
-              <p className="mt-0.5 text-xs text-[var(--text-2)]">
-                Placeholder terms of use — replace with your final text before launch.
-              </p>
+              <h1 className="text-xl font-bold tracking-tight text-[var(--text)]">Terms of use</h1>
             </div>
           </div>
 
-          <div className="space-y-4 text-sm leading-relaxed text-[var(--text-2)]">
-            <section className="space-y-1.5">
-              <h2 className="text-sm font-bold text-[var(--text)]">1. Using My Gee</h2>
+          <p className="text-sm leading-relaxed text-[var(--text-2)]">
+            By using My Gee you agree to these terms. If you do not agree, please do not use the
+            app.
+          </p>
+
+          <div className="space-y-5 text-sm leading-relaxed text-[var(--text-2)]">
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold text-[var(--text)]">Using My Gee</h2>
               <p>
-                My Gee helps small Circles stay connected through scheduled check-ins. Please treat
-                other members and their contact details with respect.
+                My Gee is run by Legacy Energies LTD. It helps small groups of people, called
+                Circles, stay in touch through regular check-ins called Gees. Each cycle, the app
+                pairs you with other members to call, chat with, send a voice or video message to,
+                or meet.
+              </p>
+              <p>
+                You must be 18 or older to use My Gee. You may create or join Circles only with
+                people you know or who invited you. A Circle admin controls the Circle&apos;s
+                settings, members and invite code.
               </p>
             </section>
 
-            <section className="space-y-1.5">
-              <h2 className="text-sm font-bold text-[var(--text)]">2. Respecting member details</h2>
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold text-[var(--text)]">
+                Your account and other members&apos; details
+              </h2>
               <p>
-                Only use another member&apos;s WhatsApp number to complete your assigned Gee
-                check-ins. Do not share or export another member&apos;s contact information.
+                Keep your sign-in details private and give true information, including a WhatsApp
+                number that belongs to you. You are responsible for what happens under your account.
+              </p>
+              <p>
+                When you are paired with someone, you may see their WhatsApp number. Use it only to
+                complete your Gee with that person. Do not share, copy, export, sell or use it for
+                anything else.
+              </p>
+              <p>
+                Be respectful. Do not harass, threaten, pressure or spam anyone, and do not use My
+                Gee for anything unlawful. A Circle admin may remove a member who breaks these
+                rules, and we may suspend or remove accounts that put others at risk.
               </p>
             </section>
 
-            <section className="space-y-1.5">
-              <h2 className="text-sm font-bold text-[var(--text)]">3. Leaving or deleting</h2>
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold text-[var(--text)]">
+                Notifications, availability and liability
+              </h2>
               <p>
-                You can pause your participation in any Circle, leave a Circle, or delete your
-                account permanently at any time from your Profile page.
+                Reminders and notifications are optional. You can choose Full, Essential or Off in
+                your Profile, or block notifications in your phone or browser.
+              </p>
+              <p>
+                We work to keep My Gee running, but we do not promise it will always be available or
+                error-free. Reminders can be late or missed, so do not rely on them for anything
+                urgent.
+              </p>
+              <p>
+                My Gee is provided as it is. To the extent the law allows, Legacy Energies LTD is
+                not responsible for what members say or do, for conversations between members, or for
+                losses caused by the app being unavailable. Nothing in these terms limits rights you
+                have under Nigerian law that cannot be limited.
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold text-[var(--text)]">
+                Ending your use, changes, governing law and contact
+              </h2>
+              <p>
+                You can pause, leave a Circle, or permanently delete your account at any time from
+                your Profile. How we handle your data is explained in the{' '}
+                <Link
+                  to="/privacy"
+                  className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+                >
+                  Privacy notice
+                </Link>
+                .
+              </p>
+              <p>
+                We may change these terms. If a change matters, we will tell you in the app before
+                it applies; continuing to use My Gee after that means you accept the change.
+              </p>
+              <p>
+                These terms are governed by the laws of the Federal Republic of Nigeria. Questions:{' '}
+                <a
+                  href="mailto:info@legacyenergies.com.ng"
+                  className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+                >
+                  info@legacyenergies.com.ng
+                </a>
+                .
               </p>
             </section>
           </div>
 
-          <div className="border-t border-[var(--border)] pt-4 text-xs text-[var(--text-2)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4 text-xs text-[var(--text-2)]">
             <Link
               to="/privacy"
               className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
             >
               Read Privacy notice
             </Link>
+            <span>Last updated: 16 December 2026</span>
           </div>
         </Card>
       </div>
