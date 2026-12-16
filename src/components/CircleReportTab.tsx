@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {BarChart3, CheckCircle2, Download, HeartHandshake} from 'lucide-react';
 import {
   Bar,
@@ -26,6 +26,7 @@ import {
 import {formatDateTimeShort, formatJoinedDate} from '../lib/labels';
 import {callRpc} from '../lib/rpc';
 import type {
+  CircleCycle,
   CircleReportData,
   CircleReportPeriod,
   CircleReportSeriesItem,
@@ -95,6 +96,10 @@ function slugifyFileName(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return cleaned || 'circle';
+}
+
+function getDefaultReportPeriod(cycle?: CircleCycle | null): CircleReportPeriod {
+  return cycle === 'daily' || cycle === 'every_3_days' ? 'day' : 'week';
 }
 
 interface SeriesTooltipProps {
@@ -208,14 +213,24 @@ function MethodsTooltip({active, payload}: MethodsTooltipProps) {
 export function CircleReportTab({
   circleId,
   circleName,
+  circleCycle,
 }: {
   circleId: string;
   circleName: string;
+  circleCycle?: CircleCycle;
 }) {
-  const [period, setPeriod] = useState<CircleReportPeriod>('week');
+  const [period, setPeriod] = useState<CircleReportPeriod>(() =>
+    getDefaultReportPeriod(circleCycle),
+  );
   const [report, setReport] = useState<CircleReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const userSwitchedPeriodRef = useRef(false);
+
+  useEffect(() => {
+    userSwitchedPeriodRef.current = false;
+    setPeriod(getDefaultReportPeriod(circleCycle));
+  }, [circleId, circleCycle]);
 
   const loadReport = useCallback(async () => {
     if (!circleId) return;
@@ -237,6 +252,12 @@ export function CircleReportTab({
     }
 
     setReport(data ?? null);
+    if (data?.circle_cycle && !userSwitchedPeriodRef.current) {
+      const preferred = getDefaultReportPeriod(data.circle_cycle);
+      if (preferred !== period) {
+        setPeriod(preferred);
+      }
+    }
   }, [circleId, period]);
 
   useEffect(() => {
@@ -334,7 +355,10 @@ export function CircleReportTab({
               key={option.value}
               type="button"
               aria-pressed={active}
-              onClick={() => setPeriod(option.value)}
+              onClick={() => {
+                userSwitchedPeriodRef.current = true;
+                setPeriod(option.value);
+              }}
               className={`min-h-[44px] rounded-xl px-2 text-xs font-semibold transition-colors sm:text-sm ${
                 active
                   ? 'bg-[var(--primary)] text-white'
@@ -586,25 +610,36 @@ export function CircleReportTab({
             {report.follow_up.length === 0 ? (
               <div className="flex items-center gap-2 rounded-2xl border border-[var(--green-tint-border)] bg-[var(--green-tint-bg)] px-4 py-3 text-xs font-semibold text-[var(--green-text)]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Everyone is on track</span>
+                <span>Nobody else needs a check-in right now.</span>
               </div>
             ) : (
               <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)]">
-                {report.follow_up.map((person) => (
-                  <div
-                    key={person.user_id}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-                  >
-                    <p className="text-sm font-semibold text-[var(--text)]">
-                      {person.name || 'Circle member'}
-                    </p>
-                    <p className="text-xs text-[var(--text-2)] tabular-nums">
-                      missed {person.missed_in_a_row}{' '}
-                      {person.missed_in_a_row === 1 ? 'cycle' : 'cycles'} in a row · last connected{' '}
-                      {formatLastConnected(person.last_connected_at)}
-                    </p>
-                  </div>
-                ))}
+                {report.follow_up.map((person) => {
+                  const effectiveCycle = report.circle_cycle ?? circleCycle;
+                  const isDailyCircle = effectiveCycle === 'daily';
+                  const streakPhrase = isDailyCircle
+                    ? `has not connected for ${person.missed_in_a_row} ${
+                        person.missed_in_a_row === 1 ? 'day' : 'days'
+                      }`
+                    : `missed ${person.missed_in_a_row} ${
+                        person.missed_in_a_row === 1 ? 'cycle' : 'cycles'
+                      } in a row`;
+
+                  return (
+                    <div
+                      key={person.user_id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                    >
+                      <p className="text-sm font-semibold text-[var(--text)]">
+                        {person.name || 'Circle member'}
+                      </p>
+                      <p className="text-xs text-[var(--text-2)] tabular-nums">
+                        {streakPhrase} · last connected{' '}
+                        {formatLastConnected(person.last_connected_at)}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Card>

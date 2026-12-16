@@ -950,7 +950,11 @@ export function CircleDetailScreen({
 
       {/* TAB 3: REPORT (Admins only) */}
       {circle && isAdmin && activeTab === 'report' ? (
-        <CircleReportTab circleId={circle.circle_id} circleName={circle.name} />
+        <CircleReportTab
+          circleId={circle.circle_id}
+          circleName={circle.name}
+          circleCycle={circle.cycle}
+        />
       ) : null}
 
       {/* TAB 4: SETTINGS (Admins only) */}

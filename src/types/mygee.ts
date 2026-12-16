@@ -210,6 +210,7 @@ export interface CircleReportFollowUp {
 }
 
 export interface CircleReportData {
+  circle_cycle?: CircleCycle;
   totals: CircleReportTotals;
   series: CircleReportSeriesItem[];
   methods: CircleReportMethodItem[];
