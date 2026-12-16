@@ -45,6 +45,7 @@ import {ProfileScreen} from './screens/ProfileScreen';
 import {RecipientCodeScreen} from './screens/RecipientCodeScreen';
 import {RecipientConfirmScreen} from './screens/RecipientConfirmScreen';
 import {RemindersScreen} from './screens/RemindersScreen';
+import {ResetPasswordScreen} from './screens/ResetPasswordScreen';
 import {TermsScreen} from './screens/TermsScreen';
 import type {MyCircle} from './types/mygee';
 
@@ -248,6 +249,10 @@ function MyGeeRoutes() {
 
   if (pathname === '/goodbye') {
     return <GoodbyeScreen />;
+  }
+
+  if (pathname === '/reset-password') {
+    return <ResetPasswordScreen />;
   }
 
   // Redirect rule 1: signed out -> /welcome (preserving any deep link for after sign-in)

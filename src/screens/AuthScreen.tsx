@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {ArrowLeft, Eye, EyeOff, Mail} from 'lucide-react';
 import {Link} from 'react-router-dom';
+import {ForgotPasswordCard} from '../components/ForgotPasswordCard';
 import {useToast} from '../components/Toast';
 import {BrandMark, Button, Card} from '../components/UiPrimitives';
 import {SUPABASE_ANON_KEY, SUPABASE_URL, supabase} from '../lib/supabase';
@@ -78,7 +79,7 @@ function SlideIllustration({index}: {index: number}) {
 
 export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | null}) {
   const {showError, showSuccess} = useToast();
-  const [step, setStep] = useState<'slides' | 'auth'>('slides');
+  const [step, setStep] = useState<'slides' | 'auth' | 'forgot'>('slides');
   const [slideIndex, setSlideIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
 
@@ -322,6 +323,14 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
               </Link>
             </div>
           </div>
+        ) : step === 'forgot' ? (
+          <ForgotPasswordCard
+            initialEmail={email}
+            onBack={() => {
+              setMode('signin');
+              setStep('auth');
+            }}
+          />
         ) : (
           <Card className="sm:p-6">
             <button
@@ -458,6 +467,17 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                     )}
                   </button>
                 </div>
+                {mode === 'signin' ? (
+                  <div className="mt-1.5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setStep('forgot')}
+                      className="min-h-[36px] px-1 text-xs font-semibold text-[var(--link)] hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                ) : null}
               </div>
 
               {mode === 'signup' ? (
