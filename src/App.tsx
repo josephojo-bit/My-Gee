@@ -37,12 +37,15 @@ import {AuthScreen} from './screens/AuthScreen';
 import {CircleDetailScreen} from './screens/CircleDetailScreen';
 import {CirclesScreen} from './screens/CirclesScreen';
 import {ConnectGeeScreen} from './screens/ConnectGeeScreen';
+import {GoodbyeScreen} from './screens/GoodbyeScreen';
 import {HomeScreen} from './screens/HomeScreen';
 import {JoinCircleScreen} from './screens/JoinCircleScreen';
+import {PrivacyScreen} from './screens/PrivacyScreen';
 import {ProfileScreen} from './screens/ProfileScreen';
 import {RecipientCodeScreen} from './screens/RecipientCodeScreen';
 import {RecipientConfirmScreen} from './screens/RecipientConfirmScreen';
 import {RemindersScreen} from './screens/RemindersScreen';
+import {TermsScreen} from './screens/TermsScreen';
 import type {MyCircle} from './types/mygee';
 
 function SetupMissingNotice() {
@@ -235,6 +238,18 @@ function MyGeeRoutes() {
     );
   }
 
+  if (pathname === '/privacy') {
+    return <PrivacyScreen />;
+  }
+
+  if (pathname === '/terms') {
+    return <TermsScreen />;
+  }
+
+  if (pathname === '/goodbye') {
+    return <GoodbyeScreen />;
+  }
+
   // Redirect rule 1: signed out -> /welcome (preserving any deep link for after sign-in)
   if (!user) {
     if (isRestorableDeepLink(pathname, search)) {
@@ -243,6 +258,9 @@ function MyGeeRoutes() {
     return (
       <Routes>
         <Route path="/welcome" element={<AuthScreen pendingInviteCode={pendingInviteCode} />} />
+        <Route path="/privacy" element={<PrivacyScreen />} />
+        <Route path="/terms" element={<TermsScreen />} />
+        <Route path="/goodbye" element={<GoodbyeScreen />} />
         <Route path="*" element={<Navigate to="/welcome" replace />} />
       </Routes>
     );
@@ -295,6 +313,8 @@ function MyGeeRoutes() {
             />
           }
         />
+        <Route path="/privacy" element={<PrivacyScreen />} />
+        <Route path="/terms" element={<TermsScreen />} />
         <Route path="*" element={<Navigate to="/profile-setup" replace />} />
       </Routes>
     );
@@ -409,6 +429,9 @@ function MyGeeRoutes() {
         />
         <Route path="/join" element={<JoinCircleScreen onJoined={loadCircles} />} />
         <Route path="/join/:code" element={<JoinCircleScreen onJoined={loadCircles} />} />
+        <Route path="/privacy" element={<PrivacyScreen />} />
+        <Route path="/terms" element={<TermsScreen />} />
+        <Route path="/goodbye" element={<GoodbyeScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

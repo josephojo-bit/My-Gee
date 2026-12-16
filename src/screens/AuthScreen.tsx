@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {ArrowLeft, Eye, EyeOff, Mail} from 'lucide-react';
+import {Link} from 'react-router-dom';
 import {useToast} from '../components/Toast';
 import {BrandMark, Button, Card} from '../components/UiPrimitives';
 import {SUPABASE_ANON_KEY, SUPABASE_URL, supabase} from '../lib/supabase';
@@ -302,6 +303,24 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                 I already have an account
               </Button>
             </div>
+
+            <div className="pt-1 text-center text-xs text-[var(--text-2)]">
+              <Link
+                to="/privacy"
+                className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+              >
+                Privacy notice
+              </Link>
+              <span className="mx-2 text-[var(--border-strong)]" aria-hidden="true">
+                ·
+              </span>
+              <Link
+                to="/terms"
+                className="font-medium text-[var(--text-2)] hover:text-[var(--text)] hover:underline"
+              >
+                Terms
+              </Link>
+            </div>
           </div>
         ) : (
           <Card className="sm:p-6">
@@ -441,6 +460,19 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                 </div>
               </div>
 
+              {mode === 'signup' ? (
+                <p className="text-xs leading-relaxed text-[var(--text-2)]">
+                  By continuing you agree to the{' '}
+                  <Link
+                    to="/privacy"
+                    className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+                  >
+                    privacy notice
+                  </Link>
+                  . Your WhatsApp number is only shown to the person assigned to contact you.
+                </p>
+              ) : null}
+
               <Button
                 type="submit"
                 fullWidth
@@ -457,6 +489,26 @@ export function AuthScreen({pendingInviteCode}: {pendingInviteCode?: string | nu
                     : 'Create account'}
               </Button>
             </form>
+
+            {mode === 'signin' ? (
+              <div className="mt-4 border-t border-[var(--border)] pt-3.5 text-center text-xs text-[var(--text-2)]">
+                <Link
+                  to="/privacy"
+                  className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+                >
+                  Privacy notice
+                </Link>
+                <span className="mx-2 text-[var(--border-strong)]" aria-hidden="true">
+                  ·
+                </span>
+                <Link
+                  to="/terms"
+                  className="font-medium text-[var(--text-2)] hover:text-[var(--text)] hover:underline"
+                >
+                  Terms
+                </Link>
+              </div>
+            ) : null}
           </Card>
         )}
       </div>

@@ -13,3 +13,7 @@ export function getRememberedCircleTab(circleId: string, isAdmin: boolean): Circ
   return saved ?? 'cycle';
 }
 
+export function clearAllCircleTabMemory(): void {
+  lastTabByCircle.clear();
+}
+

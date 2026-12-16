@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {AlertCircle, CheckCircle2, UserPlus} from 'lucide-react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {Link, useNavigate, useParams} from 'react-router-dom';
 import {useToast} from '../components/Toast';
 import {Button, Card} from '../components/UiPrimitives';
 import {clearPendingInvite} from '../lib/inviteStorage';
@@ -138,6 +138,15 @@ export function JoinCircleScreen({onJoined}: {onJoined: () => Promise<void>}) {
           <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-2)]">
             Circle admins can see who completed their Gee connections, not what was said.
           </p>
+
+          <div className="text-center">
+            <Link
+              to="/privacy"
+              className="inline-flex min-h-[36px] items-center justify-center text-xs font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+            >
+              Privacy notice
+            </Link>
+          </div>
 
           <button
             type="button"

@@ -135,11 +135,23 @@ export function AuthProvider({children}: {children: ReactNode}) {
   const signOut = useCallback(async () => {
     oneSignalUserIdRef.current = null;
     void logoutOneSignal();
-    await supabase.auth.signOut();
-    setSession(null);
-    setProfile(null);
-    setProfilePrivate(null);
-    setProfileError(null);
+    try {
+      const {error} = await supabase.auth.signOut();
+      if (error) {
+        await supabase.auth.signOut({scope: 'local'});
+      }
+    } catch {
+      try {
+        await supabase.auth.signOut({scope: 'local'});
+      } catch {
+        // Ignore signOut cleanup errors after account deletion
+      }
+    } finally {
+      setSession(null);
+      setProfile(null);
+      setProfilePrivate(null);
+      setProfileError(null);
+    }
   }, []);
 
   const isProfileComplete = Boolean(profile?.consent_shared_at && profilePrivate);

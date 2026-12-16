@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {Bell, HeartHandshake, User, Users} from 'lucide-react';
-import {useLocation, useNavigate} from 'react-router-dom';
+import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {BrandMark} from './UiPrimitives';
 
 interface AppShellProps {
@@ -100,6 +100,21 @@ export function AppShell({unreadCount, pageTitle, headerRight, children}: AppShe
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-5xl px-4 pt-5 sm:px-6 md:pt-8">{children}</main>
+
+      {/* Footer */}
+      <footer className="mx-auto mt-10 w-full max-w-5xl px-4 pb-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[var(--border)] pt-5 text-xs text-[var(--text-2)]">
+          <Link to="/privacy" className="font-medium hover:text-[var(--text)] hover:underline">
+            Privacy notice
+          </Link>
+          <span aria-hidden="true" className="text-[var(--border-strong)]">
+            ·
+          </span>
+          <Link to="/terms" className="font-medium hover:text-[var(--text)] hover:underline">
+            Terms
+          </Link>
+        </div>
+      </footer>
 
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav

@@ -4,6 +4,8 @@ import {
   Bell,
   BellRing,
   Check,
+  Download,
+  ExternalLink,
   LogOut,
   Moon,
   Pencil,
@@ -13,13 +15,16 @@ import {
   ShieldCheck,
   Smartphone,
   Sun,
+  Trash2,
 } from 'lucide-react';
+import {Link, useNavigate} from 'react-router-dom';
 import {useAuth} from '../components/AuthContext';
 import {InstallAppCard} from '../components/InstallPromptBanner';
 import {useTheme, type ThemePreference} from '../components/ThemeContext';
 import {useToast} from '../components/Toast';
-import {Avatar, BrandMark, Button, Card} from '../components/UiPrimitives';
+import {Avatar, BottomSheet, BrandMark, Button, Card} from '../components/UiPrimitives';
 import {usePushNotifications} from '../hooks/usePushNotifications';
+import {clearAllCircleTabMemory} from '../lib/circleTabMemory';
 import {normalizeNigerianInput, toLocalNigerianFormat} from '../lib/phone';
 import {callRpc} from '../lib/rpc';
 import type {
@@ -72,6 +77,7 @@ export function ProfileScreen({
   pendingInviteCode?: string | null;
   onCompleted?: () => void;
 }) {
+  const navigate = useNavigate();
   const {user, profile, profilePrivate, refreshProfile, signOut} = useAuth();
   const {preference, setPreference} = useTheme();
   const {showError, showSuccess, showToast} = useToast();
@@ -113,6 +119,12 @@ export function ProfileScreen({
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [togglingReminders, setTogglingReminders] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile?.name && !name) {
@@ -277,6 +289,79 @@ export function ProfileScreen({
     showToast(msg, 'info');
   };
 
+  const handleDownloadMyData = async () => {
+    if (exportingData) return;
+    setExportingData(true);
+    setExportError(null);
+
+    const {data, error} = await callRpc<unknown>('export_my_data');
+    setExportingData(false);
+
+    if (error) {
+      setExportError(error);
+      showError(error);
+      return;
+    }
+
+    try {
+      const json = JSON.stringify(data ?? {}, null, 2);
+      const blob = new Blob([json], {type: 'application/json;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'my-gee-data.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showSuccess('Your data download started.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not download your data right now.';
+      setExportError(msg);
+      showError(msg);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deletingAccount || deleteConfirmInput !== 'DELETE') return;
+
+    setDeletingAccount(true);
+    setDeleteError(null);
+
+    const {data, error} = await callRpc<{ok?: boolean; error?: string; message?: string}>(
+      'delete_my_account',
+      {p_confirm: 'DELETE'},
+    );
+
+    if (error) {
+      const msg =
+        data && typeof data === 'object' && typeof data.message === 'string' && data.message
+          ? data.message
+          : error;
+      setDeletingAccount(false);
+      setDeleteError(msg);
+      showError(msg);
+      return;
+    }
+
+    setDeletingAccount(false);
+    setDeleteSheetOpen(false);
+    navigate('/goodbye', {replace: true});
+    await signOut();
+    try {
+      window.localStorage.clear();
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      window.sessionStorage.clear();
+    } catch {
+      // Ignore storage errors
+    }
+    clearAllCircleTabMemory();
+  };
+
   const displayNumber = profilePrivate?.whatsapp_number
     ? toLocalNigerianFormat(profilePrivate.whatsapp_number)
     : 'Not set';
@@ -383,6 +468,17 @@ export function ProfileScreen({
           />
           <span className="text-xs leading-relaxed text-[var(--text)]">{CONSENT_LABEL}</span>
         </label>
+
+        <p className="text-xs leading-relaxed text-[var(--text-2)]">
+          By continuing you agree to the{' '}
+          <Link
+            to="/privacy"
+            className="font-semibold text-[var(--link)] underline underline-offset-2 hover:opacity-80"
+          >
+            privacy notice
+          </Link>
+          . Your WhatsApp number is only shown to the person assigned to contact you.
+        </p>
 
         <Button type="submit" fullWidth loading={saving} className="min-h-[50px]">
           <Check className="h-4 w-4" aria-hidden="true" />
@@ -763,16 +859,157 @@ export function ProfileScreen({
 
       <InstallAppCard />
 
-      <Card>
-        <div className="flex items-center gap-3 text-xs text-[var(--text-2)]">
-          <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--green)]" aria-hidden="true" />
-          <span>Your number stays private and is shared only with your assigned Gees.</span>
+      <Card className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--green-tint-bg)] text-[var(--green)]">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-bold text-[var(--text)]">Privacy and data</h2>
+            <p className="mt-0.5 text-xs text-[var(--text-2)]">
+              Your number stays private and is shared only with your assigned Gees.
+            </p>
+          </div>
         </div>
-        <Button variant="secondary" fullWidth onClick={signOut} className="mt-4">
+
+        <Button
+          variant="secondary"
+          fullWidth
+          loading={exportingData}
+          disabled={exportingData}
+          onClick={handleDownloadMyData}
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          {exportingData ? 'Preparing your data...' : 'Download my data'}
+        </Button>
+
+        {exportError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
+              aria-hidden="true"
+            />
+            <span>{exportError}</span>
+          </div>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link
+            to="/privacy"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-xs font-semibold text-[var(--link)] transition-colors hover:bg-[var(--surface-elevated)]"
+          >
+            <span>Privacy notice</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+          <Link
+            to="/terms"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-xs font-semibold text-[var(--link)] transition-colors hover:bg-[var(--surface-elevated)]"
+          >
+            <span>Terms</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="border-t border-[var(--border)] pt-3.5">
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteConfirmInput('');
+              setDeleteError(null);
+              setDeleteSheetOpen(true);
+            }}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-4 text-sm font-semibold text-[var(--error-text)] transition-opacity hover:opacity-90"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete my account
+          </button>
+        </div>
+      </Card>
+
+      <Card>
+        <Button variant="secondary" fullWidth onClick={signOut}>
           <LogOut className="h-4 w-4" aria-hidden="true" />
           Sign out
         </Button>
       </Card>
+
+      <BottomSheet
+        open={deleteSheetOpen}
+        onClose={() => {
+          if (deletingAccount) return;
+          setDeleteSheetOpen(false);
+          setDeleteError(null);
+        }}
+        title="Delete my account"
+      >
+        <form onSubmit={handleDeleteAccount} className="space-y-4">
+          <p className="rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] p-3.5 text-xs leading-relaxed text-[var(--text)]">
+            This permanently deletes your account, WhatsApp number, Circle memberships and Gees.
+            Gees that involved you will disappear from other members&apos; history. This cannot be
+            undone.
+          </p>
+
+          <div>
+            <label
+              htmlFor="delete-confirm-input"
+              className="block text-xs font-semibold text-[var(--text)]"
+            >
+              Type <span className="font-mono font-bold">DELETE</span> to confirm
+            </label>
+            <input
+              id="delete-confirm-input"
+              type="text"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              value={deleteConfirmInput}
+              onChange={(e) => {
+                setDeleteConfirmInput(e.target.value);
+                setDeleteError(null);
+              }}
+              placeholder="DELETE"
+              disabled={deletingAccount}
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 font-mono text-sm font-semibold tracking-wider text-[var(--text)] placeholder:text-[var(--text-2)]/60 focus:border-[var(--error-text)] focus:bg-[var(--card)] focus:outline-none"
+            />
+          </div>
+
+          {deleteError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-2xl border border-[var(--error-border)] bg-[var(--error-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]"
+            >
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error-text)]"
+                aria-hidden="true"
+              />
+              <span>{deleteError}</span>
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="secondary"
+              disabled={deletingAccount}
+              onClick={() => {
+                setDeleteSheetOpen(false);
+                setDeleteError(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <button
+              type="submit"
+              disabled={deleteConfirmInput !== 'DELETE' || deletingAccount}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C82828] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#AE1F1F] disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#DC3545] dark:hover:bg-[#BB2D3B]"
+            >
+              {deletingAccount ? 'Deleting...' : 'Delete forever'}
+            </button>
+          </div>
+        </form>
+      </BottomSheet>
     </div>
   );
 }
